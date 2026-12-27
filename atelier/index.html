@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Ателье у маяка</title>
+<meta name="claude:search" content="Браузерная игра на слияние предметов (merge) про портниху Таю и её ателье в портовом городе. Игрок соединяет одинаковые вещи на столе, выполняет заказы, выбирает ответы в истории, покупает наряды и выходит на показ. Вечерняя гавань, маяк, рисованные персонажи. Merge game, dress-up, interactive story.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Yeseva+One&display=swap">
+<style>
+:root{color-scheme:light;--sea:#0b4650;--deep:#07333b;--foam:#e4f5f0;--ink:#0a2e35;--coral:#ff7161;--sun:#ffd25e;--mint:#a9dccf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--deep);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+svg{display:block}
+[hidden]{display:none!important}
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+#side{display:none;position:relative;overflow:hidden}
+#side>.bg,#top>.bg{position:absolute;inset:0;width:100%;height:100%}
+#side h1{position:absolute;left:28px;top:26px;color:#fff;font-size:46px;max-width:7em}
+#doll1{position:absolute;bottom:3%;left:50%;height:62%;transform:translateX(-50%)}
+#doll1 svg{height:100%;width:auto}
+#main{height:100%;display:flex;flex-direction:column;background:var(--sea);overflow:hidden}
+#top{position:relative;overflow:hidden;padding:8px 10px 10px;flex:none}
+#hud{position:relative;display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.pill{display:flex;align-items:center;gap:6px;background:var(--deep);color:#fff;border-radius:20px;padding:4px 12px 4px 6px;font-weight:800;min-height:36px;white-space:nowrap}
+.pill svg{width:24px;height:24px}.pill small{font-size:13px;color:var(--mint)}
+#snd,#rst{min-width:44px;height:44px;border-radius:22px;background:var(--deep);display:grid;place-items:center}
+#snd{margin-left:auto}#snd svg,#rst svg{width:22px;height:22px}
+#orders{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ord{background:#fff;border-radius:14px;padding:6px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 6px;align-items:center;text-align:left;min-height:96px;box-shadow:0 3px 0 #07333b66}
+.ord .p{width:40px;height:40px;border-radius:50%;overflow:hidden}
+.need{display:flex;gap:2px}.need span{position:relative;width:38px;height:38px;border-radius:10px;background:var(--foam);flex:0 1 38px}
+.need span.ok{background:#ffe59b}.need .ok::after{content:"";position:absolute;right:1px;bottom:2px;width:11px;height:6px;border:solid #0b7a56;border-width:0 0 3px 3px;transform:rotate(-45deg)}
+.ord b{grid-column:1/-1;border-radius:10px;background:var(--foam);text-align:center;font-size:14px;padding:4px 2px;display:flex;justify-content:center;gap:4px;align-items:center;height:32px}
+.ord b svg{width:18px;height:18px}
+.ord.rdy b{background:var(--coral);color:#3a0a04}
+#view{flex:1;min-height:0;position:relative}
+.v{position:absolute;inset:0;display:flex;flex-direction:column}
+#bw{flex:1;min-height:0;display:grid;place-items:center;padding:8px 6px;overflow:auto}
+#board{display:grid;grid-template-columns:repeat(7,var(--c));grid-auto-rows:var(--c);background:var(--mint);border-radius:16px;padding:4px;box-shadow:0 5px 0 #06292f,inset 0 0 0 3px #d9f2ea;touch-action:none;user-select:none;-webkit-user-select:none}
+.c{position:relative;border-radius:9px;margin:1.5px;background:#d3efe6;touch-action:none}
+.c:nth-child(even){background:#c4e7dc}
+.c svg{width:100%;height:100%;pointer-events:none}
+.c.sel{box-shadow:inset 0 0 0 3px var(--coral)}
+.c.held{box-shadow:inset 0 0 0 3px var(--ink)}
+.c.want{background:#ffe59b}
+.c.drag svg{opacity:.25}
+.c.pop svg{animation:pop .28s}
+.c.hint svg{animation:wig .7s 2}
+@keyframes pop{0%{transform:scale(.4)}65%{transform:scale(1.18)}}
+@keyframes wig{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+#ghost{position:fixed;pointer-events:none;z-index:9;left:0;top:0}
+#info{flex:none;margin:0 10px 8px;background:var(--deep);color:#fff;border-radius:14px;padding:6px 8px 6px 12px;min-height:56px;display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.25}
+#info p{margin:0;flex:1}#info small{display:block;color:var(--mint);font-size:13px}
+.btn{background:var(--coral);color:#3a0a04;font-weight:800;border-radius:12px;padding:0 16px;min-height:44px}
+.btn.alt{background:var(--mint);color:var(--ink)}.btn:disabled{background:#cfdedb;color:#56706f;cursor:default}
+#tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);padding-bottom:env(safe-area-inset-bottom,0)}
+#tabs button{color:var(--mint);min-height:52px;font-weight:800;border-top:4px solid transparent}
+#tabs button[aria-selected=true]{color:#fff;border-color:var(--coral)}
+#tabs i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sun);margin-left:6px}
+#vw,#vs{background:var(--foam);overflow:auto}
+#vw{flex-direction:row}
+#doll2{flex:0 0 38%;position:sticky;top:0;height:100%;background:#7cc3bb;display:grid;place-items:end center;padding:10px 4px}
+#doll2 svg{height:100%;max-height:520px;width:100%}
+#shop{flex:1;padding:14px 12px 24px;height:max-content}
+#shop h3{font-size:20px;margin:16px 0 8px}#shop h2{font-size:26px}
+#shop p{margin:6px 0 0;font-size:15px}
+.w{width:100%;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;background:#fff;border-radius:12px;padding:8px 12px;margin-bottom:6px;min-height:52px;text-align:left}
+.w small{display:block;font-size:13px;color:#3d6266}.w em{font-style:normal;font-weight:800;background:var(--foam);border-radius:9px;padding:4px 10px}
+.w.on{background:var(--sun)}.w.on em{background:#fff}.w.no em{color:#7a3a30}
+#vs>div{max-width:640px;width:100%;margin:0 auto;padding:20px 16px 32px}
+#vs h2{font-size:32px}.st{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:10px;margin-top:10px}
+.st.off{background:#cfe6df}.st .p{border-radius:50%;overflow:hidden}.st p{margin:2px 0 0;font-size:15px}.st h3{font-size:19px}
+#dlg{position:fixed;inset:0;z-index:20;background:#07333be0;display:grid;place-items:end center;padding:16px}
+#box{background:#fff;border-radius:22px;width:100%;max-width:560px;padding:0 20px 20px;margin:auto 0;max-height:100%;overflow:auto}
+#box .p{width:148px;height:148px;margin:0 auto}
+#box .hd{background:var(--mint);margin:0 -20px 14px;padding-top:14px}
+#box h2{font-size:27px;margin-bottom:6px}#box p{margin:0 0 16px;font-size:17px}
+#box .btn{display:block;width:100%;margin-top:8px;padding:10px 16px;text-align:left}
+#box .btn.mid{text-align:center}
+#toast{position:fixed;left:50%;top:190px;transform:translateX(-50%);z-index:12;background:var(--sun);border-radius:14px;padding:9px 18px;font-weight:800;pointer-events:none;opacity:0;transition:opacity .2s;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+@media(min-width:900px){#app{grid-template-columns:minmax(0,1fr) minmax(0,600px)}#side{display:block}#top{padding:12px 16px 14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<aside id="side"><h1>Ателье у&nbsp;маяка</h1><div id="doll1"></div></aside>
+<main id="main">
+ <div id="top"><div id="hud">
+  <span class="pill" id="en"></span><span class="pill" id="co"></span>
+  <button id="snd" aria-label="Звук"></button><button id="rst" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="#a9dccf" stroke-width="2.6" stroke-linecap="round"><path d="M5 8a8 8 0 1 1-1 6M5 3v5h5"/></svg></button></div>
+  <div id="orders"></div></div>
+ <div id="view">
+  <section class="v" id="vb"><div id="bw"><div id="board" role="group" aria-label="Рабочий стол"></div></div><div id="info" aria-live="polite"></div></section>
+  <section class="v" id="vw" hidden><div id="doll2"></div><div id="shop"></div></section>
+  <section class="v" id="vs" hidden><div></div></section>
+ </div>
+ <nav id="tabs" role="tablist"><button role="tab" data-v="vb">Стол</button><button role="tab" data-v="vw">Гардероб</button><button role="tab" data-v="vs">История</button></nav>
+</main></div>
+<div id="dlg" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script src="art.js"></script><script src="story.js"></script><script src="game.js"></script>
+</body></html>

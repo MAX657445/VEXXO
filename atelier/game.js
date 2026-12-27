@@ -60,7 +60,7 @@ const cost=o=>o.need.reduce((a,[,l])=>a+2**(l-1),0)/1.2,bonus=o=>Math.max(5,Math
 const ODDS=[[80,20,0],[50,35,15],[30,40,30]],UPC=[150,400],gl=g=>S.gl[g]||0;
 // ---------- опыт, дела дня ----------
 const xp=n=>{S.xp+=n;while(S.xp>=xpNeed()){S.xp-=xpNeed();S.lvl++;addE(10);S.coins+=15;S.gift.push('box');chord([523,659,784,1047]);setTimeout(()=>toast(`Уровень ${S.lvl}! +10 энергии, +15 монет и посылка`),50)}};
-const daily=()=>{if(S.day?.d==today())return;const a=[...DAILY.keys()],p=[];while(p.length<3&&a.length){const i=a.splice(rnd(a.length),1)[0];if(!p.some(j=>DAILY[j][0]==DAILY[i][0]))p.push(i)}S.day={d:today(),t:p.map(i=>({i,n:0,got:0}))}};
+const daily=()=>{if(S.day?.d==today())return;let r=0;for(const t of S.day?.t||[])if(!t.got&&t.n>=DAILY[t.i][1])r+=DAILY[t.i][3];if(r){S.coins+=r;setTimeout(()=>toast('Награда за вчерашние дела: '+coins(r)),600)}const a=[...DAILY.keys()],p=[];while(p.length<3&&a.length){const i=a.splice(rnd(a.length),1)[0];if(!p.some(j=>DAILY[j][0]==DAILY[i][0]))p.push(i)}S.day={d:today(),t:p.map(i=>({i,n:0,got:0}))}};
 const act=(ty,n=1)=>{daily();for(const t of S.day.t)if(DAILY[t.i][0]==ty&&!t.got){const was=t.n;t.n=Math.min(DAILY[t.i][1],t.n+n);if(was<t.n&&t.n==DAILY[t.i][1])setTimeout(()=>toast('Дело дня выполнено! Забери награду.'),900)}};
 const dayUI=()=>{daily();plain(`<h2>Дела дня</h2><p>Новый список появится завтра. Пропустить день не страшно.</p>${S.day.t.map((t,i)=>{const[,m,x,c]=DAILY[t.i];return`<div class="row"><span>${x}<span class="bar"><i style="width:${100*t.n/m}%"></i></span></span>${t.got?`<span class="ic">${ICON.check}</span>`:`<button class="btn" data-a="${i+1}" ${t.n<m?'disabled':''}>${t.n<m?`${t.n} из ${m}`:'+'+coins(c)}</button>`}</div>`}).join('')}<button class="btn alt mid" data-a="0">Закрыть</button>`);
  dlgQ=i=>{if(!i){close();return}const t=S.day.t[i-1];if(!t.got&&t.n>=DAILY[t.i][1]){t.got=1;S.coins+=DAILY[t.i][3];xp(10);chord([659,784,988]);done()}dayUI()}};
@@ -69,8 +69,8 @@ const C0=()=>CH[S.cap];
 const pick=o=>{const u=[];for(const[c,l]of o.need){const i=S.b.findIndex((x,i)=>isIt(x)&&x.c==c&&x.l==l&&!u.includes(i));if(i<0)return null;u.push(i)}return u};
 const has=(c,l)=>S.b.some(x=>isIt(x)&&x.c==c&&x.l==l);
 const fill=()=>{while(S.ords.length<3){const C=C0();if(C){if(S.next>=C.ord.length)break;const[w,need,coins,say]=C.ord[S.next];S.ords.push({w,need,coins,say})}
- else{const k=1+rnd(2),need=[],[w,say]=LATE[rnd(LATE.length)];for(let i=0;i<k;i++)need.push(['fjhsl'[rnd(5)],3+rnd(3)]);S.ords.push({w,need,coins:20+Math.round(2.4*need.reduce((a,[,l])=>a+2**(l-1),0)),say})}S.next++}};
-const orders=()=>put($('#orders'),S.ords.map((o,i)=>{const rd=pick(o);return`<button class="ord${rd?' rdy':''}" data-o="${i}" aria-label="${CAST[o.w].n}: ${o.need.map(([c,l])=>ITEMS[c][l-1][0]).join(', ')}. ${coins(o.coins)}${rd?'. Готово, отдать':''}"><span class="p">${face(o.w,rd?'happy':'calm','face')}</span><span class="need">${o.need.map(([c,l])=>`<span class="${has(c,l)?'ok':''}">${item(c,l)}</span>`).join('')}</span><b>${rd?'Отдать ':''}${ICON.c}${o.coins}</b></button>`}).join('')||`<button class="ord rdy" data-show="${S.cap}" style="grid-column:1/-1"><span class="p">${face('taya','happy','face')}</span><span>Все заказы готовы. Пора на показ!</span><b>Начать показ</b></button>`);
+ else{const k=1+rnd(2),need=[],[w,say]=LATE[rnd(LATE.length)];const cs=[...'fjhsl'];for(let i=0;i<k;i++)need.push([cs.splice(rnd(cs.length),1)[0],3+rnd(3)]);S.ords.push({w,need,coins:20+Math.round(2.4*need.reduce((a,[,l])=>a+2**(l-1),0)),say})}S.next++}};
+const orders=()=>put($('#orders'),S.ords.map((o,i)=>{const rd=pick(o);return`<button class="ord${rd?' rdy':''}" data-o="${i}" aria-label="${CAST[o.w].n}: ${o.need.map(([c,l])=>ITEMS[c][l-1][0]).join(', ')}. ${coins(o.coins)}${rd?'. Готово, отдать':''}"><span class="p">${face(o.w,rd?'happy':'calm','face')}</span><span class="need">${o.need.map(([c,l])=>`<span class="${has(c,l)?'ok':''}">${item(c,l)}</span>`).join('')}</span><b>${rd?'Отдать':ICON.c+o.coins}</b></button>`}).join('')||`<button class="ord rdy" data-show="${S.cap}" style="grid-column:1/-1"><span class="p">${face('taya','happy','face')}</span><span>Все заказы готовы. Пора на показ!</span><b>Начать показ</b></button>`);
 const orderUI=i=>{const o=S.ords[i];plain(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span class="p" style="width:84px;height:84px;flex:none">${face(o.w,'calm','face')}</span><h2>${CAST[o.w].n}</h2></div><p>${o.say}</p>${o.need.map(([c,l])=>`<div class="row">${item(c,l)}<span>${ITEMS[c][l-1][0]}<br>${has(c,l)?'Уже есть':`Нужен уровень ${l}. Источник: ${GEN[c][0].toLowerCase()}`}</span></div>`).join('')}<p style="margin:12px 0 0;font-size:15px">Награда: ${coins(o.coins)} и ${bonus(o)} энергии.</p><button class="btn mid" data-a="0">Понятно</button>`);dlgQ=close};
 const give=i=>{const o=S.ords[i],u=pick(o);if(!u){orderUI(i);return}
  u.forEach(j=>S.b[j]=null);S.coins+=o.coins;addE(bonus(o));S.done++;S.ords.splice(i,1);sel=-1;sold=undoM=null;chord([523,659,784]);toast(`+${coins(o.coins)}, +${bonus(o)} энергии`);act('give');xp(5+o.need.reduce((a,[,l])=>a+l,0));fill();done();story()};
@@ -87,19 +87,19 @@ const pop=i=>{const e=cells[i];e.classList.remove('pop');void e.offsetWidth;e.cl
 const sparks=i=>{if(calm.matches)return;const r=cells[i].getBoundingClientRect();for(let k=0;k<8;k++){const s=document.createElement('i'),a=k*.785;s.className='sp';s.style.cssText=`left:${r.left+r.width/2-4}px;top:${r.top+r.height/2-4}px;--x:${Math.cos(a)*r.width*.8}px;--y:${Math.sin(a)*r.width*.8}px`;if(k%2)s.style.background='#ff7161';document.body.append(s);setTimeout(()=>s.remove(),520)}};
 const info=()=>{const o=S.b[sel];let h;
  if(undoM&&isIt(o))h=`<p>Эту вещь ждали в заказе<small>Если соединил случайно, можно вернуть как было.</small></p><button class="btn alt" id="split">Разъединить</button>`;
- else if(isIt(o)){const n=ITEMS[o.c][o.l];h=`<p>${ITEMS[o.c][o.l-1][0]}, уровень ${o.l}<small>${n?`Две такие дают: ${n[0].toLowerCase()}`:'Высший уровень'}</small></p><button class="btn alt" id="cat">Цепочка</button><button class="btn alt" id="sell" aria-label="Продать за ${coins(val(o))}">+${val(o)} ${plural(val(o),'монета','монеты','монет')}</button>`}
+ else if(isIt(o)){const n=ITEMS[o.c][o.l];h=`<p>${ITEMS[o.c][o.l-1][0]}, уровень ${o.l}<small>${n?`Две такие дают: ${n[0].toLowerCase()}`:'Высший уровень'}</small></p><button class="btn alt" id="cat">Цепочка</button><button class="btn alt" id="sell" aria-label="Продать за ${coins(val(o))}">Продать: ${val(o)}</button>`}
  else if(sold)h=`<p>Продано: ${ITEMS[sold.o.c][sold.o.l-1][0].toLowerCase()}</p><button class="btn alt" id="undo">Вернуть</button>`;
  else if(o?.g=='box')h=`<p>Посылка<small>Нажимай: внутри ещё ${o.n} ${plural(o.n,'вещь','вещи','вещей')}, энергия не тратится.</small></p>`;
  else if(o?.g){const n=gl(o.g),q=ODDS[n],u=ODDS[n+1],f=a=>a.map((v,i)=>v?`ур. ${i+1}: ${v}%`:'').filter(Boolean).join(', ');h=`<p>${GEN[o.g][0]}<small>${f(q)}${u?`<br>После улучшения: ${f(u)}`:''}</small></p>${u?`<button class="btn alt" id="up" ${S.coins<UPC[n]?'disabled':''} aria-label="Улучшить за ${coins(UPC[n])}">Улучшить: ${UPC[n]}</button>`:''}`}
  else if(o?.k)h='<p>Под чехлом что-то есть<small>Соедини две вещи на соседней клетке, и чехол спадёт.</small></p>';
- else h=S.lvl==1?'<p>Перетащи вещь на такую же<small>Новые вещи дают машинка и шкатулка со звёздочкой.</small></p>':`<p><small style="font-size:14px">${HINTS[(S.done+S.lvl)%HINTS.length]}</small></p>`;
+ else h=S.lvl==1?'<p>Соединяй одинаковые вещи<small>Новые: нажми машинку. Готовое отдай наверху.</small></p>':`<p><small style="font-size:14px">${HINTS[(S.done+S.lvl)%HINTS.length]}</small></p>`;
  put($('#info'),h)};
 const gifts=()=>{while(S.gift.length){const i=near(24);if(i==null)return;const g=S.gift.shift();S.b[i]=g=='box'?{g,n:4}:{g};if(g!='box')setTimeout(()=>toast('Новый инструмент: '+GEN[g][0].toLowerCase()),50)}};
 const near=i=>{const x=i%W,y=i/W|0;let b=null,d=99;for(let j=0;j<N;j++)if(!S.b[j]){const q=Math.hypot(j%W-x,(j/W|0)-y);if(q<d){d=q;b=j}}return b};
 const nudge=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(tab!='vb'||!$('#dlg').hidden||dr)return;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(same(S.b[i],S.b[j])){for(const k of[i,j])cells[k].classList.add('hint');return}},7000)};
 const saw=o=>S.seen[o.c]=Math.max(S.seen[o.c]||0,o.l);
 const spawn=i=>{tick();const G=S.b[i],box=G.g=='box',j=near(i);
- if(!box&&S.e<1){toast('Энергия кончилась. Пока можно соединять вещи, сдавать заказы и наряжаться.');beep(150);return}
+ if(!box&&S.e<1){toast(`Энергия кончилась. Следующая через ${ESEC-Math.floor((Date.now()-S.t)/1e3)%ESEC} с. Заказы дают её сразу.`);beep(150);return}
  if(j==null){toast('Стол занят. Соедини, продай или убери вещи на полку.');beep(150);return}
  let o;if(box){const u='fjhsl'.split('').filter(c=>S.b.some(x=>x?.g==c));o=it(u[rnd(u.length)],2+rnd(2));if(!--G.n)S.b[i]=null}
  else{if(S.e>=emax())S.t=Date.now();S.e--;act('spend');const q=ODDS[gl(G.g)],v=Math.random()*100;o=it(G.g,v<q[0]?1:v<q[0]+q[1]?2:3)}
@@ -115,23 +115,23 @@ const done=()=>{gifts();save();draw();nudge()};
 const catUI=()=>{const o=S.b[sel];plain(`<h2>Что из чего получается</h2>${Object.keys(ITEMS).filter(c=>S.seen[c]).sort((a,b)=>(b==o?.c)-(a==o?.c)).map(c=>`<p style="margin:10px 0 0">${GEN[c][0]}</p><div class="cat">${ITEMS[c].map((x,i)=>`<span title="${i<S.seen[c]?x[0]:'Ещё не открыто'}">${i<S.seen[c]?item(c,i+1):'?'}</span>`).join('')}</div>`).join('')}<button class="btn mid" data-a="0">Закрыть</button>`);dlgQ=close};
 // ---------- диалоги ----------
 const show_=(h,cls)=>{const d=$('#dlg');d.className=cls;put($('#box'),h);$('#box')._h=null;d.hidden=false;$('#app').inert=true;$('#box').scrollTop=0;d.style.setProperty('--bh',(innerHeight-$('#box').getBoundingClientRect().top-14)+'px');($('#box .btn:not(:disabled)'))?.focus({preventScroll:true})};
-const plain=h=>show_(h,'plain');
+const plain=h=>{$('#toast').classList.remove('on');show_(h,'plain')};
 const close=()=>{$('#dlg').hidden=true;$('#app').inert=false;dlgQ=null};
 const back=b=>b=='room'?room(S.room):SCENES2[b]||scene(b);
 const stage=(bg,who)=>put($('#stage'),back(bg)+who);
 let bg='quay';
 const card=(w,t,b,m='calm')=>{stage(bg,`<div class="who">${face(w,m,'bust')}</div>`);show_(`<h2>${CAST[w].n}</h2><p>${t}</p>${b}`,'has')};
 const run=(l,end)=>{let i=0;const f=()=>{if(i>=l.length){close();end();return}const[w,t,m]=l[i++];card(w,t,'<button class="btn mid" data-a="0">Дальше</button>',m);dlgQ=f};f()};
-const ask=(t,q,end)=>{card('taya',t,q.map((o,i)=>`<button class="btn alt" data-a="${i}">${o[0]}</button>`).join(''),'calm');dlgQ=i=>{const[,k,v,w,r,m]=q[i];S.ch[k]=typeof v=='string'?v:(S.ch[k]||0)+v;run([[w,r,m||'happy']],end)}};
+const ask=(t,q,end)=>{card('taya',t,q.map((o,i)=>`<button class="btn alt" data-a="${i}">${o[0]}</button>`).join(''),'calm');const t0=Date.now();dlgQ=i=>{if(Date.now()-t0<600)return;const[,k,v,w,r,m]=q[i];S.ch[k]=typeof v=='string'?v:(S.ch[k]||0)+v;run([[w,r,m||'happy']],end)}};
 const gain=x=>{if(x.gift&&!S.b.some(o=>o?.g==x.gift)&&!S.gift.includes(x.gift))S.gift.push(x.gift);
  if(x.own&&!S.own.includes(x.own)){S.own.push(x.own);setTimeout(()=>toast('Подарок! Загляни в гардероб.'),2300)}
  if(x.clue&&!S.clues.some(c=>c[0]==x.clue[0])){S.clues.push(x.clue);setTimeout(()=>toast('Новая улика: '+x.clue[1]),250)}};
 const story=()=>{const C=C0();if(!C||S.sc>=C.sc.length||!$('#dlg').hidden)return;const s=C.sc[S.sc];
- if(S.done<C.at[S.sc]){const m=C.inter[S.done];if(m&&S.im!=S.cap+':'+S.done){S.im=S.cap+':'+S.done;save();bg=C.sc[Math.max(0,S.sc-1)].bg||'quay';run([val_(m)],draw)}return}
- if(s.show){draw();return}bg=s.bg||'quay';
+ if(S.done<C.at[S.sc]){const m=C.inter[S.done];if(m&&S.im!=S.cap+':'+S.done){const im=S.cap+':'+S.done;bg=C.sc[Math.max(0,S.sc-1)].bg||'quay';run([val_(m)],()=>{S.im=im;save();draw()})}return}
+ if(s.show){draw();return}bg=s.bg||'quay';const sk=S.cap+':'+S.sc;if(S.was?.[0]==sk)S.ch={...S.was[1]};else{S.was=[sk,{...S.ch}];save()}
  const end=()=>{const i=S.sc++;gain(s);if(S.cap||i){refill();if(!s.clue)toast('Энергия восстановлена')}fill();done()};
  const q=val_(s.q),q2=s.q2,two=()=>q2?ask(q2[0],q2[1],end):end();
- run(val_(s.l),()=>q?ask('Что ответит Тая?',q,two):two())};
+ const L=val_(s.l),z=L[L.length-1];run(L,()=>q?ask(z[1].length>120?'Что ответит Тая?':z[0]=='taya'?z[1]:`${CAST[z[0]].n.split(',')[0]}: «${z[1].replace(/[«»]/g,'')}»`,q,two):two())};
 // ---------- показ ----------
 const parts=()=>Object.entries(S.wear).map(([k,v])=>WEAR[k].find(x=>x[0]==v)||WEAR[k][0]);
 const score=t=>parts().reduce((a,w)=>a+w[4]*(w[3]&&w[3]==t?2:1),0),stars=t=>{const p=score(t);return p>=14?3:p>=8?2:1};
@@ -161,9 +161,9 @@ const extra=()=>{const m=BOND.filter(([w])=>met(w));return(m.length?`<h2>Отн�
 const chapters=()=>put($('#vs>div'),extra()+CH.map((C,c)=>{const past=S.cap>c,cur=S.cap==c;return`<h2>${C.title}</h2>`+(S.cap<c?'<p>Откроется после показа в предыдущей главе.</p>':C.sc.map((s,i)=>{const seen=past||i<S.sc,n=C.at[i]-S.done;return`<div class="st${seen?'':' off'}"><span class="p">${face(s.w,'calm','face')}</span><div><h3>${seen||i==S.sc?s.h:'Впереди'}</h3><p>${seen?s.sum:n>0?`Осталось заказов до сцены: ${n}`:i>S.sc?'Сначала предыдущая сцена':'Можно начинать'}</p>${past&&s.show?starRow(S.shows[c]):''}${seen?`<button class="lk" data-re="${c}:${i}">Перечитать</button>`:''}</div></div>`}).join('')+(past||cur&&readyShow()&&S.done>=C.at[S.sc]?`<button class="btn" data-show="${c}" style="margin-top:12px;width:100%">${past?'Повторить показ':'Начать показ'}</button>`:''))}).join(''));
 const draw=()=>{for(let i=0;i<N+SH;i++)cell(i);orders();info();hud();tabs();looks();if(tab=='vr')roomUI();if(tab=='vw')shop();if(tab=='vs')chapters()};
 const go=v=>{tab=v;trying=null;for(const x of['vb','vr','vw','vs'])$('#'+x).hidden=x!=v;draw();if(v=='vb')fit()};
-const fit=()=>{const b=$('#bw');if(!b.clientWidth)return;const c=Math.floor(Math.min((b.clientWidth-22)/W,Math.max((b.clientHeight-38)/(H+1),37),78));bd.style.setProperty('--c',c+'px')};
+const fit=()=>{const b=$('#bw');if(!b.clientWidth)return;const c=Math.floor(Math.min((b.clientWidth-22)/W,Math.max((b.clientHeight-38)/(H+1),28),78));bd.style.setProperty('--c',c+'px')};
 const setUI=()=>{plain(`<h2>Настройки</h2><button class="btn alt" data-a="1" aria-pressed="${!!S.snd}">Звуки: ${S.snd?'включены':'выключены'}</button><button class="btn alt" data-a="2" aria-pressed="${!!S.mus}">Музыка: ${S.mus?'включена':'выключена'}</button><button class="btn alt" data-a="3">Что из чего получается</button><button class="btn alt" data-a="4">Начать историю заново</button><p style="margin:14px 0 0;font-size:15px">Прогресс хранится в этом браузере.</p><button class="btn mid" data-a="0">Вернуться в игру</button>`);
- dlgQ=i=>{if(i==1)S.snd=S.snd?0:1;if(i==2){S.mus=S.mus?0:1;if(S.mus)wake();music()}if(i==1||i==2){save();beep(520);setUI();$(`#box [data-a="${i}"]`).focus()}else if(i==3)catUI();else if(i==4){plain('<h2>Начать заново?</h2><p>Стол, наряды, мастерская и монеты обнулятся.</p><button class="btn alt" data-a="0">Продолжить игру</button><button class="btn" data-a="1">Начать заново</button>');dlgQ=j=>{close();if(j){S=fresh();daily();sel=held=-1;sold=null;fill();go('vb');save();music();story()}}}else close()}};
+ dlgQ=i=>{if(i==1)S.snd=S.snd?0:1;if(i==2){S.mus=S.mus?0:1;if(S.mus)wake();music()}if(i==1||i==2){save();beep(520);setUI();$(`#box [data-a="${i}"]`).focus()}else if(i==3)catUI();else if(i==4){plain('<h2>Начать заново?</h2><p>Стол, наряды, мастерская и монеты обнулятся.</p><button class="btn" data-a="1">Начать заново</button><button class="btn alt" data-a="0">Продолжить игру</button>');$('#box [data-a="0"]').focus();dlgQ=j=>{close();if(j){S=fresh();daily();sel=held=-1;sold=null;fill();go('vb');save();music();story()}}}else close()}};
 // ---------- ввод ----------
 let dr=null;
 const at=(x,y)=>{const e=document.elementFromPoint(x,y);if(e?.closest?.('#bin'))return-2;const c=e?.closest?.('.c');return c?cells.indexOf(c):-1};
@@ -183,7 +183,7 @@ bd.addEventListener('keydown',e=>{const i=cells.indexOf(document.activeElement);
  if(d!=null){e.preventDefault();cells[i+d]?.focus()}
  else if(e.key=='Enter'||e.key==' '){e.preventDefault();if(held>=0){const a=held;held=-1;if(a!=i)move(a,i);draw()}else if(S.b[i]?.g)tap(i);else if(isIt(S.b[i])){held=sel=i;draw()}else tap(i)}
  else if(e.key=='Escape'){held=-1;draw()}});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#dlg').className=='plain'&&!$('#dlg').hidden)close()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#dlg').className=='plain'&&!$('#dlg').hidden)dlgQ?dlgQ(0):close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('c'))return;const D=b.dataset;
  if(D.a!=null){dlgQ?.(+D.a);return}
  if(D.v)go(D.v);
@@ -192,7 +192,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if(D.re){const[c,i]=D.re.split(':'),s=CH[c].sc[i];bg=s.bg||'quay';run(val_(s.l),()=>go('vs'))}
  else if(b.id=='day')dayUI();else if(b.id=='set')setUI();else if(b.id=='cat')catUI();
  else if(b.id=='sell')sell(sel);
- else if(b.id=='split'){const u=undoM;undoM=null;if(u&&!S.b[u.a]){S.b[u.a]=u.A;S.b[u.b]=u.B;beep(300)}done()}
+ else if(b.id=='split'){const u=undoM;undoM=null;if(u&&!S.b[u.a]){S.b[u.a]=u.A;S.b[u.b]=u.B;S.xp=Math.max(0,S.xp-u.A.l-1);for(const t of S.day.t){const[y,m]=DAILY[t.i];if((y=='merge'||y=='make4'&&u.A.l>2)&&!t.got&&t.n&&t.n<m)t.n--}beep(300)}done()}
  else if(b.id=='up'){const g=S.b[sel]?.g,n=gl(g);if(!g||S.coins<UPC[n])return;S.coins-=UPC[n];S.gl[g]=n+1;xp(10);chord([440,554,659,880]);toast(`${GEN[g][0]}: уровень ${n+2}`);done();sparks(sel)}
  else if(b.id=='undo'){const i=S.b[sold.i]?near(24):sold.i;if(i!=null&&S.coins>=val(sold.o)){S.coins-=val(sold.o);S.b[i]=sold.o;sold=null;sel=i;done()}else toast('Вернуть уже не получится')}
  else if(D.r){const r=ROOM.find(x=>x[0]==D.r);if(S.room.includes(r[0]))return;if(S.coins<r[2]){toast('Не хватает: '+coins(r[2]-S.coins));beep(150);return}S.coins-=r[2];S.room.push(r[0]);addE(5);xp(15);chord([392,494,587,784]);toast(`${r[1]}: готово! Запас энергии ${emax()}`);const y=$('#vr').scrollTop;done();$('#vr').scrollTop=y;$(`[data-r=${r[0]}]`)?.focus({preventScroll:true})}

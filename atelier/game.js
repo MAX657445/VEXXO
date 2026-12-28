@@ -147,7 +147,7 @@ const gain=x=>{if(x.gift&&!S.b.some(o=>o?.g==x.gift)&&!S.gift.includes(x.gift))S
 // from и to (год-месяц-день) ограничивают сцену сроком события
 const inTime=x=>(!x.from||Date.now()>=new Date(x.from+'T00:00'))&&(!x.to||Date.now()<=new Date(x.to+'T23:59:59'));
 const sideOpen=x=>!S.side[x.id]&&inTime(x)&&(!x.need||S.side[x.need])&&(S.cap>=CH.length||(x.must?S.cap*20+S.sc>=x.c*20+x.at:S.cap==x.c&&S.sc>=x.at));
-const side=(x,again)=>{if(S.was?.[0]==S.cap+':'+S.sc)S.ch={...S.was[1]};delete S.was;S.sw={...S.ch};save();bg=x.bg;run(val_(x.l),()=>ask(x.t||'Как поступит Тая?',val_(x.q),()=>{
+const side=(x,again)=>{if(S.was?.[0]==S.cap+':'+S.sc)S.ch={...S.was[1]};delete S.was;S.sw={...S.ch};save();bg=x.bg;run(val_(x.l),()=>ask(x.t||'Как поступит Какуся?',val_(x.q),()=>{
   if(again){S.ch=S.sw;delete S.sw;save();go('vs');return}
   delete S.sw;S.side[x.id]=1;addE(15);toast('Отступление пройдено! +15 энергии');done();story()}))};
 const offer=()=>{if(!C0())return false;const x=SIDE.find(x=>sideOpen(x)&&(x.must||!S.side['-'+x.id]));if(!x)return false;if(x.must){side(x);return true}
@@ -158,7 +158,7 @@ const story=()=>{if(S.sw&&$('#dlg').hidden){S.ch=S.sw;delete S.sw;save()}const C
  if(s.show){if(['p'+S.cap,'f'+S.cap].includes(S.pos?.[0]))show(S.cap);else draw();return}bg=s.bg||'quay';const sk=S.cap+':'+S.sc;if(S.was?.[0]==sk)S.ch={...S.was[1]};else{S.was=[sk,{...S.ch}];save()}
  const end=()=>{const i=S.sc++;gain(s);if(S.cap||i){refill();if(!s.clue)toast('Энергия восстановлена')}fill();done()};
  const q=val_(s.q),q2=s.q2,two=()=>q2?ask(q2[0],q2[1],end):end();
- const L=val_(s.l),z=L[L.length-1],from=S.pos?.[0]==sk?Math.min(S.pos[1],L.length-1):0;run(L,()=>q?ask(z[1].length>120?'Что ответит Тая?':z[0]=='taya'?z[1]:`${CAST[z[0]].n.split(',')[0]}: «${z[1].replace(/[«»]/g,'')}»`,q,two):two(),from,i=>{S.pos=[sk,i];save()})};
+ const L=val_(s.l),z=L[L.length-1],from=S.pos?.[0]==sk?Math.min(S.pos[1],L.length-1):0;run(L,()=>q?ask(z[1].length>120?'Что ответит Какуся?':z[0]=='taya'?z[1]:`${CAST[z[0]].n.split(',')[0]}: «${z[1].replace(/[«»]/g,'')}»`,q,two):two(),from,i=>{S.pos=[sk,i];save()})};
 // ---------- показ ----------
 const parts=()=>Object.entries(S.wear).map(([k,v])=>WEAR[k].find(x=>x[0]==v)||WEAR[k][0]);
 const score=t=>parts().reduce((a,w)=>a+w[4]*(w[3]&&w[3]==t?2:1),0),stars=t=>{const p=score(t);return p>=14?3:p>=8?2:1};
@@ -187,7 +187,7 @@ const tabs=()=>{const cheap=ROOM.find(r=>!S.room.includes(r[0]));for(const b of 
 const looks=()=>{const d=doll(trying?{...S.wear,[trying.k]:trying.x}:S.wear);for(const e of $$('#app .dl'))put(e,d);put($('#side .rm'),room(S.room))};
 const roomUI=()=>{const n=S.room.length;put($('#vr'),`<div class="pic">${room(S.room)}<div class="dl">${doll(S.wear)}</div></div><div class="ls"><h2>Мастерская Агаты</h2><p>${n<ROOM.length?`Восстановлено: ${n} из ${ROOM.length}. Каждая вещь прибавляет 5 к запасу энергии.`:`Всё восстановлено! Запас энергии: ${emax()}.`}</p>${ROOM.map(([id,t,p,d])=>{const on=S.room.includes(id);return`<button class="w${on?' on':S.coins<p?' no':''}" data-r="${id}" ${on?'aria-disabled="true"':''}><span>${t}<small>${d}</small></span><em>${on?'Готово':coins(p)}</em></button>`}).join('')}</div>`)};
 const id=(k,x)=>['none','work','plain','curls'].includes(x)?x:k+x;
-const shop=()=>{const t=curTheme();put($('#shop'),`<h2>Гардероб Таи</h2><p>${t?`Тема показа: ${THEME[t]}. Очки образа: ${score(t)}, для трёх звёзд нужно 14.`:C0()?'Тему показа Тая выберет ближе к празднику. Первое нажатие примеряет, второе покупает.':'История пройдена, наряжайся в своё удовольствие.'}</p>`+Object.keys(SLOTS).map(k=>`<h3>${SLOTS[k]}</h3>`+[...WEAR[k]].sort((a,b)=>t?(b[3]==t)-(a[3]==t):0).map(([x,n,c,th,p])=>{const own=!c||S.own.includes(id(k,x)),on=S.wear[k]==x,tr=trying?.k==k&&trying.x==x;return`<button class="w${on||tr?' on':''}${!own&&S.coins<c?' no':''}" data-k="${k}" data-x="${x}"><span>${n}<small>${th?`Тема: ${THEME[th]}, очки: ${p}`:p?'Очки: '+p:'Без очков'}</small></span><em>${tr?(S.coins<c?'Не хватает: '+(c-S.coins):'Купить: '+c):on?'Надето':own?'Надеть':coins(c)}</em></button>`}).join('')).join(''))};
+const shop=()=>{const t=curTheme();put($('#shop'),`<h2>Гардероб Какуси</h2><p>${t?`Тема показа: ${THEME[t]}. Очки образа: ${score(t)}, для трёх звёзд нужно 14.`:C0()?'Тему показа Какуся выберет ближе к празднику. Первое нажатие примеряет, второе покупает.':'История пройдена, наряжайся в своё удовольствие.'}</p>`+Object.keys(SLOTS).map(k=>`<h3>${SLOTS[k]}</h3>`+[...WEAR[k]].sort((a,b)=>t?(b[3]==t)-(a[3]==t):0).map(([x,n,c,th,p])=>{const own=!c||S.own.includes(id(k,x)),on=S.wear[k]==x,tr=trying?.k==k&&trying.x==x;return`<button class="w${on||tr?' on':''}${!own&&S.coins<c?' no':''}" data-k="${k}" data-x="${x}"><span>${n}<small>${th?`Тема: ${THEME[th]}, очки: ${p}`:p?'Очки: '+p:'Без очков'}</small></span><em>${tr?(S.coins<c?'Не хватает: '+(c-S.coins):'Купить: '+c):on?'Надето':own?'Надеть':coins(c)}</em></button>`}).join('')).join(''))};
 const hearts=n=>`<span class="hr" role="img" aria-label="${n} из 5">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C2 14 1 9 1 6.500a5.500 5.500 0 0 1 11-1.500 5.500 5.500 0 0 1 11 1.500C23 9 22 14 12 21z" fill="${i<=n?'#e8505b':'#cfdedb'}"/></svg>`).join('')}</span>`;
 const met=w=>SIDE.some(x=>S.side[x.id]&&x.w==w)||CH.some((C,c)=>C.sc.some((s,i)=>(c<S.cap||c==S.cap&&i<S.sc)&&(s.w==w||(Array.isArray(s.l)?s.l:val_(s.l)).some(l=>l[0]==w))));
 const extra=()=>{const m=BOND.filter(([w])=>met(w));return(m.length?`<h2>Отношения</h2><div class="bd">${m.map(([w,k])=>`<div><span class="p">${face(w,'calm','face')}</span>${CAST[w].n.split(',')[0]}${hearts(Math.max(0,Math.min(5,S.ch[k]||0)))}</div>`).join('')}</div>`:'')+(S.clues.length?`<h2>Доска улик</h2><div class="cl">${S.clues.map(([,n,t])=>`<div><b>${n}</b>${t}</div>`).join('')}</div>`:'')};
@@ -209,7 +209,7 @@ const step1=()=>{S.tut++;skipTo();done()};
 const ev=k=>{if(TT()?.k==k&&(TT().v==tab||k=='home')&&ready()){S.tut++;skipTo()}};
 const skip=()=>{S.tut=99;replay=0;toast('Обучение есть в настройках: «Как играть»');done()};
 const ready=()=>replay||S.cap>0||S.sc>=(TT()?.gate||1);
-// Первую вещь в мастерской Тая точно может купить: недостающие монеты лежат в вазе Агаты
+// Первую вещь в мастерской Какуся точно может купить: недостающие монеты лежат в вазе Агаты
 const enter=v=>{if(!S||!TT()||!ready())return;if(v=='vb')ev('home');if(v=='vr'&&TT()?.id=='room'&&!replay&&!S.tg&&cheap()&&S.coins<cheap()[2]){S.coins=cheap()[2];S.tg=1}save()};
 // Что показать на шаге: t подсвеченные элементы, x текст, ok нужна ли кнопка, d жест от первой цели ко второй, h показывать руку
 const view=()=>{const T=TT(),g=q=>$(q);if(tab!=T.v)return{t:[g(`#tabs [data-v=${T.v}]`)],x:(T.id=='home'&&replay?'А теперь вернёмся к столу.':T.go)||'Обучение продолжится у стола. Нажми «Стол».',h:1};

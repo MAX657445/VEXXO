@@ -1,6 +1,6 @@
 -- «Ателье у маяка»: общие настройки игры, список игроков и админ-панель.
 -- Выполнить один раз: Supabase -> SQL Editor -> New query -> вставить весь файл -> Run.
--- Затем отдельным запросом задать пароль админки (не короче 8 знаков, в репозиторий его не класть):
+-- Затем отдельным запросом задать пароль админки (не короче 6 знаков, в репозиторий его не класть):
 --   select gm_set_password('ваш пароль');
 -- Все объекты начинаются с gm_ и не связаны с таблицами vx_ сайта VEXXO. Файл можно запускать повторно, данные сохранятся.
 
@@ -91,7 +91,7 @@ create or replace function gm_set_password(p_pass text) returns text
 language plpgsql security definer set search_path = public as $$
 declare s text := gen_random_uuid()::text;
 begin
-  if char_length(coalesce(p_pass, '')) not between 8 and 200 then raise exception 'Пароль должен быть от 8 до 200 знаков'; end if;
+  if char_length(coalesce(p_pass, '')) not between 6 and 200 then raise exception 'Пароль должен быть от 6 до 200 знаков'; end if;
   insert into gm_pass(salt, hash) values (s, gm_hash(s, p_pass))
   on conflict (one) do update set salt = excluded.salt, hash = excluded.hash;
   delete from gm_tokens where true;

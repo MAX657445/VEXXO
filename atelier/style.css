@@ -156,3 +156,12 @@ html:has(.adm-page){height:auto;overflow:auto}.adm-page{height:auto;min-height:1
 @media(orientation:landscape) and (max-height:500px){#tabs button{font-size:14px;letter-spacing:-.2px}#tabs .dot::after{right:2px;top:2px}}
 .mk p.mkw{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:#fff}
 .nws{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:0 0 12px}.nws div{background:#eaf6f1;border-radius:12px;padding:8px;text-align:center;font-size:15px}.nws .ic{display:block;width:auto;height:58px;margin:0 auto 4px}.nws .ic svg{height:100%;width:100%}#box p.tbn{margin:10px 0 0;font-size:15px;text-align:center}
+/* Полоска шагов истории и свёрнутые главы */
+#stp{position:relative;overflow:hidden;display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;min-height:30px;margin-bottom:7px;padding:3px 12px 5px;border-radius:12px;background:var(--deep);color:#fff;font-size:14px;line-height:1.15;text-align:left}
+#stp small{font-size:13px;color:var(--mint);text-align:right}#stp i{position:absolute;left:0;bottom:0;height:3px;background:var(--sun)}
+#stp.rdy{background:var(--sun);color:var(--ink)}#stp.rdy small{color:var(--ink);text-decoration:underline}#stp.rdy i{display:none}
+.chb{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font:inherit}.chb::after{content:"";flex:none;width:10px;height:10px;margin-right:6px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}.chb[aria-expanded=true]::after{transform:rotate(-135deg)}.chs{margin:0}
+#mi{width:calc(100% - 28px);max-width:612px;margin:14px auto 4px}
+#orders:has(.gst,[data-show]) .ord[data-show]>span:nth-child(2){font-size:14px;line-height:1.15}
+
+#stp b,#stp small{white-space:nowrap}@media(max-width:420px) and (max-height:680px),(max-height:520px) and (orientation:landscape){#stp{min-height:26px;margin-bottom:5px;padding:3px 9px 5px;gap:6px;font-size:13px}#stp small{font-size:12px}}

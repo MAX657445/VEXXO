@@ -441,7 +441,7 @@ function tape(){const a=[[146,212],[127,226],[112,244],[107,266],[110,294],[119,
  return band(a,'url(#ppTape)')+band(b,'#e5a92f')}
 
 // ---------- сборка ----------
-const WHO={taya:{n:'Какуся'},efim:{n:'Ефим, смотритель'},zhanna:{n:'Жанна, кофейня'},olha:{n:'Ольха, почта'},lev:{n:'Лев, скрипач'},cass:{n:'Кассандра Блик'},ruta:{n:'Рута, инспектор порта'},agata:{n:'Агата'}};
+const WHO={taya:{n:'Какуся'},efim:{n:'Ефим, смотритель'},zhanna:{n:'Жанна, кофейня'},olha:{n:'Ольха, почта'},lev:{n:'Лев, скрипач'},cass:{n:'Кассандра Блик'},ruta:{n:'Рута, инспектор'},agata:{n:'Агата'}};
 
 const cache={};
 const portrait=(id,mood='calm',crop='bust')=>{if(!CAST[id])id='taya';if(!MOOD[mood])mood='calm';const key=id+mood+crop;if(cache[key])return cache[key];

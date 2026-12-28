@@ -167,7 +167,9 @@ declare
   st jsonb := jsonb_strip_nulls(jsonb_build_object(
     'coins', gm_int(p_state, 'coins', 0, 9999999), 'e', gm_int(p_state, 'e', 0, 99999), 'lvl', gm_int(p_state, 'lvl', 1, 999),
     'max', gm_int(p_state, 'max', 0, 99999), 'ch', gm_int(p_state, 'ch', 0, 99), 'done', gm_int(p_state, 'done', 0, 999999),
-    'room', gm_int(p_state, 'room', 0, 99)));
+    'room', gm_int(p_state, 'room', 0, 99), 'g', gm_int(p_state, 'g', 0, 99)));
+  -- g: номер движка игры. Старая открытая версия не знает новых полей и записала бы сохранение без них
+  older boolean;
   nm text := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', '', 'g')), 24);
 begin
   select * into c from gm_config;
@@ -187,11 +189,14 @@ begin
   if pl.save is not null and pl.rev > coalesce(p_rev, 0) and pl.dev is distinct from left(p_dev, 40) then
     return jsonb_build_object('newer', pl.save, 'rev', pl.rev);
   end if;
+  older := coalesce(gm_int(p_state, 'g', 0, 99), 0) < coalesce(gm_int(pl.state, 'g', 0, 99), 0);
+  if older then st := st || jsonb_build_object('g', pl.state -> 'g'); end if;
   -- Число вроде 1e131071 в jsonb занимает пару байт, а в тексте сотню килобайт. Сначала отсекаем такие числа, потом меряем длину
   ok := coalesce(jsonb_typeof(p_save) = 'object' and not jsonb_path_exists(p_save, '$.** ? (@.type() == "number" && (@ > 1e15 || @ < -1e15 || (@ != 0 && @ > -1e-9 && @ < 1e-9)))'), false);
   if ok then ok := octet_length(p_save::text) <= 24000; end if;
   -- Сохранение из времён до общего сброса не принимаем: эта игра сейчас начнётся заново
   if ok and coalesce(gm_int(p_save -> 'net', 'ep', 0, 1000000), case when p_save -> 'net' ->> 'ep' = 'new' then c.epoch else 0 end) < c.epoch then ok := false; end if;
+  if older then ok := false; end if;
   if ok and pl.save is not null and (gm_far(p_save) < gm_far(pl.save)
     or not exists (select 1 from gm_backups where player = p_id and at > now() - interval '20 hours')) then
     insert into gm_backups(player, save) values (p_id, pl.save) on conflict do nothing;
@@ -203,7 +208,7 @@ begin
     save = case when ok then p_save else save end, saved_at = case when ok then now() else saved_at end,
     rev = rev + ok::int, dev = case when ok then left(p_dev, 40) else dev end
   where id = p_id returning * into pl;
-  return jsonb_build_object('sec', coalesce(pl.sec, c.sec), 'cap', coalesce(pl.cap, c.cap), 'cursor', cur, 'rev', pl.rev, 'saved', ok, 'epoch', c.epoch, 'events', gm_live(),
+  return jsonb_build_object('sec', coalesce(pl.sec, c.sec), 'cap', coalesce(pl.cap, c.cap), 'cursor', cur, 'rev', pl.rev, 'saved', ok, 'old', older, 'epoch', c.epoch, 'events', gm_live(),
     'cmds', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'op', q.op) order by q.id)
       from (select id, op from gm_cmds where id > cur and (player = p_id or player is null) order by id limit 50) q), '[]'::jsonb));
 end $$;

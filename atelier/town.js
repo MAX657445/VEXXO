@@ -24,7 +24,7 @@ const LEAN=['sea','fire','snow','forest'],THEMES=[
 ['Театральный вечер','Свет гаснет, и все смотрят на сцену.']];
 const theme=d=>{const i=((d*5)%18+18)%18;return{t:THEMES[i][0],m:THEMES[i][1],k:LEAN[i%4]}};
 const BG={sea:'pier',fire:'festival',snow:'snow',forest:'quay'},SHOWBG=['festival','snow','festival'];
-const FOLK=['Тося с причала','Нина из булочной','Лида с почты','Дуня с рынка','Варя из аптеки','Марта с горки','Клава из порта','Рая из чайной','Ида из библиотеки','Соня с лодочной','Майя из оранжереи','Фаина из театра','Люба с пасеки','Инга с пристани','Роза из цветочной','Тамара из столовой','Юля из школы','Ася с мансарды','Глаша с мельницы','Нора из гостиницы','Эмма с трамвая','Кира из типографии','Злата из лавки чая','Полина с маслобойни'];
+const FOLK=['Тося с причала','Нина из булочной','Лида с почты','Дуня с рынка','Варя из аптеки','Марта с горки','Клава из порта','Рая из чайной','Ида из библиотеки','Соня с лодочной','Майя из оранжереи','Фаина из театра','Люба с пасеки','Инга с пристани','Роза из цветочной','Тамара из столовой','Юля из школы','Ася с мансарды','Глаша с мельницы','Римма из гостиницы','Эмма с трамвая','Кира из типографии','Злата из лавки чая','Полина с маслобойни'];
 const PLACE=p=>p==1?{c:120,e:40,g:['chest'],st:2}:p<4?{c:80,e:30,g:['box'],st:1}:p<7?{c:50,e:20,st:1}:{c:30,e:15};
 const SHORT={dress:'Платье',hair:'Волосы',hat:'Шляпа',neck:'Шея',shoe:'Обувь'};
 // Альбом: 6 наборов по 6, у наклейки название и строчка
@@ -68,7 +68,7 @@ const L=()=>{const t=T(),a=String(api.today()).split('-').map(Number),n=Date.UTC
 const MODS=[],safeRun=(m,f,...a)=>{try{return m[f]?.(...a)}catch(e){console.error(m.id,f,e)}},tell=(ev,x)=>{for(const m of MODS)safeRun(m,'on',ev,x)};
 const lvl=()=>api.lvl??api.S.lvl??1,open=k=>lvl()>=LV[k];
 // ---------- наборы вещей ----------
-// Платье главы в гардеробе зовётся own1, own2, own3, а шаги лежат в S.mk. В образе шаги едут рядом, в own, чтобы наряд не менялся задним числом
+// Платье главы в гардеробе зовётся own1, own2 и дальше, а шаги лежат в S.mk. В образе шаги едут рядом, в own, чтобы наряд не менялся задним числом
 const OWN1=/^own[1-9]?$/,known=(k,x)=>typeof x=='string'&&(k=='dress'&&x=='own'||api.WEAR[k].some(w=>w[0]===x)),piece=(k,x)=>api.WEAR[k].find(w=>w[0]===(k=='dress'&&x=='own'?'own1':x))||api.WEAR[k][0];
 const sew=w=>{const o={...w};delete o.own;if(OWN1.test(w.dress)){const a=arr(api.S.mk?.[w.dress[3]-1]).map(n=>num(n,0,0,20)).slice(0,6);if(a.length)o.own=a;else if(w.own)o.own=w.own}return o};
 const inTheme=(x,k)=>!!x[3]&&(x[3]==k||x[3]=='*');
@@ -162,7 +162,7 @@ const tidy=w=>{for(const k of SLOTK)if(!canWear(k,w[k]))w[k]=api.WEAR[k][0][0];r
 const put=()=>{const t=T(),d=D(),w=enc(draft()),first=t.lk?.d!=d;if(waiting()||t.lk?.w==w)return;t.lk={d,w,s:0};t.df=null;if(first){pts(10);tell('put')}win();api.toast(first?'Образ на конкурсе. Итоги завтра':'Образ обновлён');sendAt=0;send();api.done();render()};
 // ---------- мои образы ----------
 const addLook=(kind,d,w,a,b)=>{const t=T(),x=`${d.toString(36)}-${kind}-${num(a,0,0,99)}-${num(b,0,0,9)}-`,e=enc(w);if(t.bk.some(y=>y.startsWith(x)&&y.endsWith('-'+e)))return;t.bk.unshift(x+'0-'+e);t.bk=t.bk.slice(0,24)};
-const look=(wear,{c=0,n=1}={})=>{if(!obj(wear))return;const w={};for(const k of SLOTK)w[k]=known(k,wear?.[k])?wear[k]:api.WEAR[k][0][0];if(okOwn(wear?.own)&&OWN1.test(w.dress))w.own=wear.own;addLook('s',D(),w,num(c,0,0,9)+1,num(n,1,1,3))};
+const look=(wear,{c=0,n=1}={})=>{if(!obj(wear))return;const w={};for(const k of SLOTK)w[k]=known(k,wear?.[k])?wear[k]:api.WEAR[k][0][0];if(okOwn(wear?.own)&&OWN1.test(w.dress))w.own=wear.own;addLook('s',D(),w,num(c,0,0,98)+1,num(n,1,1,3))};
 const parse=e=>{const[d,k,a,b,s,...r]=e.split('-'),n=parseInt(d,36),q={e,d:n,k,a:+a,b:+b,s:+s,w:dec(r.join('-'))};q.t=k=='c'?theme(n).t:`Показ, глава ${q.a}`;q.r=k=='c'?`${q.a} место из 12`:`${q.b} ${api.plural(q.b,'звезда','звезды','звёзд')}`;q.bg=k=='c'?BG[theme(n).k]:SHOWBG[q.a-1]||'festival';return q};
 const date=d=>{const x=new Date(d*DAY);return`${x.getUTCDate()}\u00a0${MON[x.getUTCMonth()]}`};
 // Картинка: собираем один SVG только с нужными градиентами и рисуем его на холсте, подписи пишем поверх шрифтами игры

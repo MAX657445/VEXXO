@@ -1,0 +1,41 @@
+/* «Читай шов» и полка Мики (seam.js) */
+#dlg.sm-on{padding:0;justify-content:stretch;background:var(--deep)}#dlg.sm-on #stage{display:none}
+#dlg.sm-on #box{max-width:none;height:100%;padding:0;border-radius:0;background:none;color:#fff;box-shadow:none;overflow:hidden;flex:1}
+.sm{height:100%;max-width:980px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.sm-hd{padding:0 4px}.sm-hd small{color:var(--sun);font-weight:800;font-size:14px}#box .sm-hd h2{font-size:26px;margin:0}#box .sm-say{margin:4px 0 0;font-size:16px;line-height:1.3;color:#d3efe6;min-height:2.6em}
+.sm-cl{position:relative;border-radius:20px;overflow:hidden;background:#b9c1bd;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-shadow:0 0 0 3px #0b4650,0 10px 20px #0006}
+.sm-cl:focus{outline:none}.sm-cl:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.sm-cl svg{position:absolute;inset:0}.sm-w{transition:transform .42s cubic-bezier(.3,.8,.3,1);transform-origin:0 0}.sm-w.jump{transition:none}.sm-lt{pointer-events:none}
+.sm-hem rect{fill:none;stroke:#8d9996;stroke-width:3}.sm-hem rect+rect{stroke:#eef1ec;stroke-width:2.500;stroke-dasharray:11 8;opacity:.75}
+.sm-h circle{fill:#33474b;opacity:.62}.sm-h .on{opacity:.9}
+.sm-s path{fill:none;stroke-linecap:round}.sm-s .a{stroke:#20343b;stroke-width:9;opacity:.35;transform:translate(1.500px,3px)}.sm-s .b{stroke:var(--th);stroke-width:8.500}.sm-s .c{stroke:#fff;stroke-width:2;opacity:.5;stroke-dasharray:2.500 5;transform:translate(-1px,-1.500px)}
+.sm-s.new .b{stroke-dasharray:1 1.5;animation:sms .16s ease-out both}.sm-s.new .a,.sm-s.new .c{animation:smf .2s .06s both}
+@keyframes sms{0%{stroke-dashoffset:1}}@keyframes smf{0%{opacity:0}}
+.sm-l .ok .b{animation:smg .6s}@keyframes smg{35%{stroke:#ffe08a;stroke-width:11}}
+.sm-th{fill:none;stroke:var(--th);stroke-width:2.600;stroke-linecap:round}.sm-ne,.sm-th,.sm-nx,.sm-gd{pointer-events:none}
+.sm-nx .o{fill:#fff;stroke:#07333b;stroke-width:2}.sm-nx .r{fill:#ffd25e8c;stroke:#07333b;stroke-width:1.600;animation:smr 1.3s ease-in-out infinite}@keyframes smr{50%{transform:scale(1.3)}}
+.sm-gd{fill:none;stroke:#07333b;stroke-width:3;stroke-dasharray:1 7;stroke-linecap:round;opacity:0}.hint .sm-gd,.easy .sm-gd{opacity:.6}.lost .sm-gd{opacity:1;stroke-width:4.500}.lost .sm-nx .r{fill:#ffd25e}
+.fin .sm-h circle{opacity:.25}.fin .sm-cl{cursor:default}
+.sm-ft{display:grid;gap:10px;justify-items:center}.sm-rd{display:flex;gap:3px;justify-content:center;width:100%;max-width:520px;height:34px}
+.sm-rd i{flex:0 1 30px;font:400 24px/32px "Yeseva One",Georgia,serif;text-align:center;border-bottom:3px dashed #5f9a97;color:#fff}.sm-rd .g{flex:0 1 14px;border:0}.sm-rd .on{border-color:transparent;animation:pop .35s}.sm-rd .now{border-color:var(--sun)}
+.sm-bt{display:flex;gap:8px;width:100%;max-width:520px;min-height:48px}#box .sm-bt .btn{flex:1;width:auto;margin:0;padding:6px 10px;text-align:center;line-height:1.15}
+#box .sm-bt [data-sm=e]{display:flex;align-items:center;justify-content:center;gap:8px}.sm-bt [data-sm=e]::before{content:"";flex:none;width:34px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 10px,#fff 7px,#fff0 7.600px) #4c7a78}.sm-bt [data-sm=e][aria-pressed=true]::before{background:radial-gradient(circle at 24px 10px,#fff 7px,#fff0 7.600px) #0b7a56}
+@media(max-height:520px) and (orientation:landscape){.sm{max-width:none;grid-template:auto 1fr/minmax(0,1fr) minmax(210px,30%);gap:8px 14px}.sm-cl{grid-area:1/1/3/2}.sm-hd{grid-area:1/2}.sm-ft{grid-area:2/2;align-content:end}.sm-rd i{font-size:18px}.sm-rd{gap:2px}.sm-bt{flex-direction:column}#box .sm-bt .btn{flex:none;min-height:44px}}
+@media(max-width:350px){.sm-rd i{font-size:19px}#box .sm-bt .btn{font-size:15px}}
+
+/* Полка */
+.mi{margin:4px 0 18px;padding:14px 12px 12px;border-radius:18px;background:#fff7e2;box-shadow:0 3px 0 #e2cd98}
+.mi-hd{display:flex;gap:10px;align-items:center;margin-bottom:10px}.mi-hd>div:not(.mi-dr){flex:1}.mi-hd .p{width:56px;height:56px;flex:none;background:var(--mint)}#vr .mi h2{font-size:23px}.mi-hd p{margin:3px 0 0;font-size:16px;line-height:1.3;min-height:2.6em}
+.mi-dr{flex:none;width:64px;height:68px;padding-top:6px;background:linear-gradient(#8f5f38,#8f5f38) top/100% 5px no-repeat}.mi-dr svg{width:100%;height:100%}
+.mi-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 6px;padding:7px;border-radius:14px;background:linear-gradient(#b98a58,#8f5f38);box-shadow:0 4px 0 #5a371d,inset 0 2px 0 #e3b987}
+.mi-c{position:relative;aspect-ratio:1;max-height:92px;width:100%;border-radius:10px;background:#7a4d2b;box-shadow:inset 0 3px 5px #2e1808aa,inset 0 -5px 0 #a4763b;touch-action:manipulation}
+button.mi-c{background:#d8f1e9;box-shadow:inset 0 2px 3px #0a2e3526,inset 0 -5px 0 #a4763b}.mi-c.pr{background:#ffe08a}.mi-c svg{width:100%;height:100%;pointer-events:none}
+.mi-c:active svg{transform:scale(.92)}.mi-c.pr svg{animation:mib 2.2s ease-in-out infinite}@keyframes mib{0%,70%,100%{transform:none}80%{transform:rotate(-7deg)}90%{transform:rotate(7deg)}}.mi-c.new svg{animation:min .5s both}
+@keyframes min{0%{transform:translateY(-70%) rotate(-14deg);opacity:0}60%{transform:translateY(4%) rotate(3deg);opacity:1}}
+.mi-ft{display:block;margin-top:10px;font-size:14px;color:#33585c;text-align:center}
+.mi-fly{position:fixed;z-index:9;pointer-events:none}.mi-fly svg{width:100%;height:100%}
+.mi-win{display:grid;justify-items:center;text-align:center}.mi-win .p{width:64px;height:64px;margin:-34px 0 6px 96px;background:var(--mint);box-shadow:0 0 0 3px #fff}.mi-big{width:150px;height:150px;border-radius:50%;background:radial-gradient(#fff3bf,#fff0 70%);animation:pop .4s}.mi-big svg{width:100%;height:100%}
+@media(min-width:560px) and (min-height:521px){.mi-b{grid-template-columns:repeat(8,minmax(0,1fr))}}
+
+/* Телефон боком: полка справа над списком, окно платья помещается целиком */
+@media(max-height:520px) and (orientation:landscape){#vr{display:grid;grid-template-columns:45% minmax(0,1fr);align-items:start;align-content:start}#vr .pic{grid-row:1/3;width:auto;position:sticky;top:0;height:100vh}#vr .mi{grid-column:2;margin:12px 12px 6px}#vr .ls{grid-column:2;overflow:visible}.mi-big{width:62px;height:62px}.mi-win .p{width:44px;height:44px;margin:-28px 0 2px 56px}}

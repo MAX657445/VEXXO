@@ -1,7 +1,7 @@
 // Портреты новых героев второй части: Марк, Глеб, Вера, Дамир, Проскурин. Та же кисть и свет, что в art-people.js.
 // Все градиенты и маски собраны в DEFS_PEOPLE2 (префикс p2-).
 // Координаты головы: центр x=160, макушка около y=55, подбородок около y=212.
-const {DEFS_PEOPLE2,WHO2,portrait2}=(()=>{
+const {DEFS_PEOPLE2,WHO2,portrait2,PEN2}=(()=>{
 const R=x=>Math.round(x*10)/10;
 
 // ---------- маленькая кисть ----------
@@ -357,13 +357,8 @@ const portrait2=(id,mood='calm',crop='bust')=>{if(!CAST[id])id='mark';if(!MOOD[m
 const lg=(id,st,x1=0,y1=0,x2=0,y2=1)=>`<linearGradient id="p2-${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a==null?'':` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
 const rg=(id,st,cx=.5,cy=.5,r=.5)=>`<radialGradient id="p2-${id}" cx="${cx}" cy="${cy}" r="${r}">${st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a==null?'':` stop-opacity="${a}"`}/>`).join('')}</radialGradient>`;
 const cloth=(id,a,b,c)=>lg(id,[[0,a],[.5,b],[1,c]],0,0,.9,1);
-const DEFS_PEOPLE2='<defs>'
- +rg('W',[[0,'#fff3d6',.95],[1,'#ffe3b0',0]])+lg('Eye',[[0,'#e6dfe2'],[.4,'#fffdf8'],[1,'#f8efea']])
- +rg('Gold',[[0,'#fff3b8'],[.45,'#f7c24a'],[1,'#a8690e']],.34,.3,.8)+rg('Onyx',[[0,'#a5a9ba'],[.5,'#3b3e4d'],[1,'#12131b']],.34,.3,.8)
- +cloth('Moss','#5d8a6b','#2c5540','#12281d')+cloth('Ochre','#ffd27a','#e0a13a','#96601a')+cloth('Coal','#55525e','#2b2932','#121117')+cloth('Sea','#3d5f92','#1b335c','#0a1730')+cloth('Char','#6b6e7f','#3a3c4b','#191a24')+cloth('Shawl','#4a6db4','#263f7d','#101c44')
- +lg('Wool',[[0,'#dcc9a2'],[.3,'#fbf2dc'],[.7,'#ead9b4'],[1,'#ad9670']],0,0,1,.2)+lg('Raw',[[0,'#d6c3a0'],[.35,'#f3e7cd'],[.7,'#dfcda9'],[1,'#a68e6c']],0,0,1,.25)+lg('Silk',[[0,'#ffffff'],[.55,'#f1f2f4'],[1,'#b9c2ce']],0,0,1,.6)
- +lg('Stub',[[0,'#6b4526',0],[.35,'#6b4526',.2],[1,'#4d3020',.42]])+lg('vgreyHm',[[0,'#faf2e8'],[.5,'#dcd0c6'],[1,'#a79696']],0,0,.8,1)
- +Object.keys(FACE).map(id=>{const k=SKIN[id],h=HAIR[id],f=FACE[id];return lg(id+'F',[[0,k[0]],[.42,mix(k[0],k[1],.62)],[.72,k[1]],[1,mix(k[1],k[2],.75)]],.05,.05,1,.72)
+// краски и маски одного героя
+const own=id=>{const k=SKIN[id],h=HAIR[id],f=FACE[id];return lg(id+'F',[[0,k[0]],[.42,mix(k[0],k[1],.62)],[.72,k[1]],[1,mix(k[1],k[2],.75)]],.05,.05,1,.72)
   +lg(id+'K',[[0,mix(k[0],k[1],.7)],[.5,k[1]],[1,k[2]]],0,0,1,.3)+lg(id+'J',[[0,k[2],0],[.45,k[2],.3],[1,mix(k[2],'#0b4650',.35),.75]],0,.2,1,.4)
   +rg(id+'S',[[0,mix(k[2],k[3],.2),.75],[1,k[2],0]])+rg(id+'B',[[0,k[4],.5],[.5,k[4],.26],[1,k[4],0]])
   +lg(id+'N',[[0,k[2],0],[.45,k[2],.42],[1,mix(k[2],k[3],.2),.6]])+lg(id+'M',[[0,f.mouth.c[1]],[.45,f.mouth.c[0]],[1,mix(f.mouth.c[0],f.mouth.c[1],.5)]])
@@ -371,6 +366,14 @@ const DEFS_PEOPLE2='<defs>'
   +lg(id+'Hl',[[0,h[0]],[.4,mix(h[0],h[1],.55)],[1,h[1]]],0,0,.8,1)+lg(id+'Hm',[[0,mix(h[0],h[1],.45)],[.45,h[1]],[1,h[2]]],0,0,.8,1)+lg(id+'Hb',[[0,h[1]],[.5,mix(h[1],h[2],.6)],[1,h[2]]],0,0,.8,1)+lg(id+'Hd',[[0,mix(h[1],h[2],.6)],[.5,h[2]],[1,h[3]]],0,0,.7,1)
   +rg(id+'G',[[0,f.bg[0]],[1,f.bg[1]]],.36,.3,.8)
   +`<clipPath id="p2-${id}C"><path d="${facePath(id)}"/></clipPath>`
-  +MOODS.map(m=>[-1,1].map(s=>`<clipPath id="p2-${id}${m}${s<0?'a':'b'}"><path d="${eyeGeo(id,s,m).shape}"/></clipPath>`).join('')).join('')}).join('')
+  +MOODS.map(m=>[-1,1].map(s=>`<clipPath id="p2-${id}${m}${s<0?'a':'b'}"><path d="${eyeGeo(id,s,m).shape}"/></clipPath>`).join('')).join('')};
+const DEFS_PEOPLE2='<defs>'
+ +rg('W',[[0,'#fff3d6',.95],[1,'#ffe3b0',0]])+lg('Eye',[[0,'#e6dfe2'],[.4,'#fffdf8'],[1,'#f8efea']])
+ +rg('Gold',[[0,'#fff3b8'],[.45,'#f7c24a'],[1,'#a8690e']],.34,.3,.8)+rg('Onyx',[[0,'#a5a9ba'],[.5,'#3b3e4d'],[1,'#12131b']],.34,.3,.8)
+ +cloth('Moss','#5d8a6b','#2c5540','#12281d')+cloth('Ochre','#ffd27a','#e0a13a','#96601a')+cloth('Coal','#55525e','#2b2932','#121117')+cloth('Sea','#3d5f92','#1b335c','#0a1730')+cloth('Char','#6b6e7f','#3a3c4b','#191a24')+cloth('Shawl','#4a6db4','#263f7d','#101c44')
+ +lg('Wool',[[0,'#dcc9a2'],[.3,'#fbf2dc'],[.7,'#ead9b4'],[1,'#ad9670']],0,0,1,.2)+lg('Raw',[[0,'#d6c3a0'],[.35,'#f3e7cd'],[.7,'#dfcda9'],[1,'#a68e6c']],0,0,1,.25)+lg('Silk',[[0,'#ffffff'],[.55,'#f1f2f4'],[1,'#b9c2ce']],0,0,1,.6)
+ +lg('Stub',[[0,'#6b4526',0],[.35,'#6b4526',.2],[1,'#4d3020',.42]])+lg('vgreyHm',[[0,'#faf2e8'],[.5,'#dcd0c6'],[1,'#a79696']],0,0,.8,1)
+ +Object.keys(FACE).map(own).join('')
  +'</defs>';
-return{DEFS_PEOPLE2,WHO2,portrait2}})();
+// кисть для портретов следующих частей (art-new.js)
+return{DEFS_PEOPLE2,WHO2,portrait2,PEN2:{R,P,L,E,G,op,mix,smooth,hairSet,wavy,dots,button,fringe,knit,cable,cloth,head,features,ear,neck,mouth,own,SKIN,HAIR,FACE,MOOD}}})();

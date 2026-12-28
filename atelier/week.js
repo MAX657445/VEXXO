@@ -58,7 +58,7 @@ const fairDays=(d,u)=>{let n=0;for(;d<u;d++)if(((d-20815)%12+12)%12<8)n++;return
 // Гранд-показ: даём задание, только если на неделе точно найдётся свободный выход (в этом месяце или в новом)
 const galaFree=(d,u)=>{const mo=x=>{const t=new Date(x*864e5);return t.getUTCFullYear()*12+t.getUTCMonth()},g=T.obj(api.S.gp);return mo(u-2)!=mo(d)||!g||T.num(g.m,0,0,99999)<mo(d)||T.arr(g.e).filter(Boolean).length<3};
 const can=(i,l,d,u)=>{const[k,,,min]=POOL[i],S=api.S;if(l<min)return false;if(WHERE[k])try{if(WHERE[k]()!='function')return false}catch{return false}
- return k=='scene'?S.cap<2||S.cap==2&&S.sc<7:k=='fair'?!!api.FAIR&&fairDays(d,u)>3:k=='guest'?S.tut==99||S.tut==null:k=='gala'?galaFree(d,u):true};
+ return k=='scene'?(api.scenes?.()??0)>1:k=='fair'?!!api.FAIR&&fairDays(d,u)>3:k=='guest'?S.tut==99||S.tut==null:k=='gala'?galaFree(d,u):true};
 // Набор одинаковый у всех, кто на одном уровне: три лёгких, три средних, одно большое. В каждой тройке хотя бы одно задание за столом
 const choose=(l,d,u)=>{const r=T.seed(u*7919+11),av=T.mix(POOL.map((_,i)=>i).filter(i=>can(i,l,d,u)),r),used=new Set;
  const grab=(n,f)=>{const o=[];for(const i of av){if(o.length>=n)break;if(used.has(kind(i))||!f(POOL[i]))continue;used.add(kind(i));o.push(i)}return o};
@@ -144,7 +144,8 @@ const LIST=[
 ['fish','Терпеливый рыбак','Поймано на пирсе',[10,60,200],()=>W.pic('tiles.fish'),10],
 ['ship','Друг капитанов','Загружено кораблей',[2,10,40],()=>W.pic('tiles.ship'),13],
 ['dig','Чутьё на клады','Найдено кладов',[2,12,50],()=>W.pic('tiles.dig'),14],
-['cat','Свой у кошек','Кошек в гостях',[10,50,200],()=>api.MORE.cat,12]];
+['cat','Свой у кошек','Кошек в гостях',[10,50,200],()=>api.MORE.cat,12],
+['far','Дальний свет','Пройдено глав',[6,17,50],()=>W.more('secrets',2),0,s=>s.cap]];
 const N=LIST.length,PAY=[{c:20},{c:40},{c:80,k:1,g:['chest']}],TIER=['Бронза','Серебро','Золото'];
 // v счётчики (у готовых из сохранения всегда 0), t взятые ступени: по цифре 0..3 на достижение. Хвост длиннее списка оставляем: он из новой версии игры
 // При первом запуске засчитываем прожитое: заказы прошлых глав, соединения с запасом в меньшую сторону, вещи высших уровней, старые конкурсы

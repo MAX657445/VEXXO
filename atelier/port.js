@@ -164,8 +164,8 @@ const sync=()=>{const s=Z(),n=Date.now(),d=T.D();let c=0;
  if(c)api.save();return s};
 const gap=s=>s.c?2:1,togo=s=>Math.max(1,gap(s)-s.o),rest=s=>Math.max(0,TIME-(Date.now()-s.t)),item=s=>parse(s.q),has=s=>!!s.q&&api.have(item(s))[0],due=s=>SER.map(([n],i)=>s.s>=n&&!(s.g>>i&1)?i:-1).filter(i=>i>=0);
 const mmss=ms=>{const s=Math.ceil(ms/1e3);return`${s/60|0}:${String(s%60).padStart(2,'0')}`},zak=n=>`${n} ${api.plural(n,'заказ','заказа','заказов')}`;
-const bring=()=>{const s=sync();if(s.q||s.c>=DAYS||++s.o<gap(s))return;const q=code(api.want(1,s.c?1:0));if(!q)return;const w=Math.random()*5|0;
- Object.assign(s,{q,w:w>=s.w?w+1:w,v:Math.random()*3|0,t:0,x:0,u:1,o:0,c:s.c+1});api.save();setTimeout(()=>{if(!T.busy()&&api.S.ru?.u&&!K.seen(root))api.toast(`Срочная просьба: ${ASK[s.w][1]}. Загляни в Город к «Курьеру»`)},2700)};
+const bring=()=>{const s=sync();if(s.q||s.c>=DAYS||++s.o<gap(s))return;const q=code(api.want(1,s.c?1:0));if(!q)return;const W=[0,1,2,3,4,5].filter(i=>i!=s.w&&!api.away?.(ASK[i][0])),w=W[Math.random()*W.length|0];
+ Object.assign(s,{q,w,v:Math.random()*3|0,t:0,x:0,u:1,o:0,c:s.c+1});api.save();setTimeout(()=>{if(!T.busy()&&api.S.ru?.u&&!K.seen(root))api.toast(`Срочная просьба: ${ASK[s.w][1]}. Загляни в Город к «Курьеру»`)},2700)};
 // ---------- вид ----------
 const R=46,LEN=2*Math.PI*R;let sig='',told='',run=0,timer=0;
 const SKEL=`<div class="pt-r"><div class="pt-pn"></div></div><div class="pt-l"><div class="pt-sc pt-rs"><div class="pt-bk"></div><div class="pt-me"></div><div class="pt-fc"><svg viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="${R}" fill="#fff7e2"/><circle class="pt-r0" cx="54" cy="54" r="${R}"/><circle class="pt-r1" cx="54" cy="54" r="${R}" transform="rotate(-90 54 54)" stroke-dasharray="${LEN.toFixed(1)}"/></svg><span class="p"></span></div><b class="pt-tm" role="timer"></b></div><div class="pt-hd"></div></div><div class="pt-w"><h3 class="pt-h"></h3><div class="pt-se"></div><div class="pt-ft"><p>В день до трёх просьб, они приходят после заказов. Время идёт, только если нажать «Берусь». Не вышло, ничего страшного: серия не сгорает.</p></div></div>`;

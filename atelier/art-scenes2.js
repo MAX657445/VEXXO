@@ -1,6 +1,6 @@
 // Фоны игры «Ателье у маяка», вторая часть: фонарная комната маяка, палуба, подвал ателье, северный берег.
 // Все градиенты лежат в DEFS_SCENES2 (движок вставляет их один раз), id начинаются с "s2-".
-const {DEFS_SCENES2,SCENES2}=(()=>{
+const {DEFS_SCENES2,SCENES2,PEN_S}=(()=>{
 
 /* ───── помощники ───── */
 const defs=[],seen={};
@@ -297,5 +297,6 @@ SC.north=()=>{
 
 // сцены рисуются один раз при загрузке, чтобы их градиенты попали в DEFS_SCENES2
 const SCENES2={};for(const n in SC)SCENES2[n]=full(SC[n]());
-return {DEFS_SCENES2:`<defs>${defs.join('')}</defs>`,SCENES2};
+// кисть для мест следующих частей (art-new.js): общие краски уже лежат в DEFS_SCENES2
+return {DEFS_SCENES2:`<defs>${defs.join('')}</defs>`,SCENES2,PEN_S:{defs,lin,rad,MID,r,P,S,C,E,R,G,at,box,arch,poly,oval,dots,rnd,dabs,ripples,scatter,full,farLight,beam,crate,barrel,shipLamp,rope,coil,LIT,INK,NIGHT,glow,glowS,glowM,vig,cyl,pane,red,white,iron,ironD,wood,woodD,woodL,gold,goldH,coral,teal,mint,snowG}};
 })();

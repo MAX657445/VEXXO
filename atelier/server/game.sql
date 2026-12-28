@@ -67,6 +67,29 @@ create table if not exists gm_events (
   check (kind <> 'goal' or (act is not null and n is not null))
 );
 
+-- Конкурс «Образ дня»: наряд игрока на день (день считается по UTC). k: номер наряда для других игроков, сам игрок по нему не виден.
+-- votes: сколько голосов получил наряд, voted: сколько раз в этот день голосовал его хозяин
+create table if not exists gm_looks (
+  player uuid not null references gm_players(id) on delete cascade,
+  day date not null,
+  k bigint generated always as identity unique,
+  look jsonb not null,
+  votes int not null default 0,
+  voted int not null default 0,
+  primary key (player, day)
+);
+create index if not exists gm_looks_day on gm_looks (day);
+
+-- Кто сколько раз голосовал за день и за какие наряды. Отдельно от нарядов: голосовать можно и без своего
+create table if not exists gm_look_votes (
+  player uuid not null references gm_players(id) on delete cascade,
+  day date not null,
+  n int not null default 0,
+  seen bigint[] not null default '{}',
+  primary key (player, day)
+);
+create index if not exists gm_look_votes_day on gm_look_votes (day);
+
 create table if not exists gm_pass (one boolean primary key default true check (one), salt text not null, hash text not null);
 create table if not exists gm_tokens (hash text primary key, until timestamptz not null);
 create table if not exists gm_fails (at timestamptz not null default now());
@@ -81,8 +104,10 @@ alter table gm_fails enable row level security;
 alter table gm_events enable row level security;
 alter table gm_backups enable row level security;
 alter table gm_gone enable row level security;
-revoke all on gm_config, gm_players, gm_cmds, gm_events, gm_backups, gm_gone, gm_pass, gm_tokens, gm_fails from public, anon, authenticated;
-revoke all on sequence gm_cmds_id_seq, gm_events_id_seq from public, anon, authenticated;
+alter table gm_looks enable row level security;
+alter table gm_look_votes enable row level security;
+revoke all on gm_config, gm_players, gm_cmds, gm_events, gm_backups, gm_gone, gm_looks, gm_look_votes, gm_pass, gm_tokens, gm_fails from public, anon, authenticated;
+revoke all on sequence gm_cmds_id_seq, gm_events_id_seq, gm_looks_k_seq from public, anon, authenticated;
 
 -- ---------- Служебные функции ----------
 create or replace function gm_hash(p_salt text, p_text text) returns text
@@ -162,7 +187,9 @@ begin
   if pl.save is not null and pl.rev > coalesce(p_rev, 0) and pl.dev is distinct from left(p_dev, 40) then
     return jsonb_build_object('newer', pl.save, 'rev', pl.rev);
   end if;
-  ok := coalesce(jsonb_typeof(p_save) = 'object' and octet_length(p_save::text) <= 24000, false);
+  -- Число вроде 1e131071 в jsonb занимает пару байт, а в тексте сотню килобайт. Сначала отсекаем такие числа, потом меряем длину
+  ok := coalesce(jsonb_typeof(p_save) = 'object' and not jsonb_path_exists(p_save, '$.** ? (@.type() == "number" && (@ > 1e15 || @ < -1e15 || (@ != 0 && @ > -1e-9 && @ < 1e-9)))'), false);
+  if ok then ok := octet_length(p_save::text) <= 24000; end if;
   -- Сохранение из времён до общего сброса не принимаем: эта игра сейчас начнётся заново
   if ok and coalesce(gm_int(p_save -> 'net', 'ep', 0, 1000000), case when p_save -> 'net' ->> 'ep' = 'new' then c.epoch else 0 end) < c.epoch then ok := false; end if;
   if ok and pl.save is not null and (gm_far(p_save) < gm_far(pl.save)
@@ -185,6 +212,85 @@ end $$;
 create or replace function gm_load(p_id uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('save', save, 'rev', rev, 'name', name) from gm_players where id = p_id and save is not null;
+$$;
+
+-- ---------- Конкурс «Образ дня» ----------
+-- Наряд: только известные поля, короткие названия вещей и до 6 чисел своего платья
+create or replace function gm_look_ok(p jsonb) returns boolean
+language plpgsql immutable set search_path = public as $$
+begin
+  -- Размер в памяти проверяем раньше текста: огромное число в jsonb маленькое, а в тексте нет
+  if coalesce(jsonb_typeof(p), '') <> 'object' or pg_column_size(p) > 600 then return false; end if;
+  if octet_length(p::text) > 300 or not p ?& array['dress', 'hair', 'hat', 'neck', 'shoe'] then return false; end if;
+  if exists (select 1 from jsonb_each(p) q where q.key <> 'own'
+    and (q.key not in ('dress', 'hair', 'hat', 'neck', 'shoe') or jsonb_typeof(q.value) <> 'string' or q.value #>> '{}' !~ '^[a-z0-9]{1,12}$')) then return false; end if;
+  if not p ? 'own' then return true; end if;
+  if jsonb_typeof(p -> 'own') <> 'array' then return false; end if;
+  return jsonb_array_length(p -> 'own') <= 6
+    and not exists (select 1 from jsonb_array_elements(p -> 'own') q where q.value::text !~ '^(null|[0-9]|1[0-9]|20)$');
+end $$;
+
+-- Может ли игрок участвовать. До конца запроса его не удалят, а общий сброс подождёт: иначе наряд или голос остался бы после них
+create or replace function gm_look_in(p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform pg_advisory_xact_lock_shared(7230003);
+  if exists (select 1 from gm_gone where id = p_id) then return false; end if;
+  perform 1 from gm_players where id = p_id for no key update;
+  return found;
+end $$;
+
+-- Поставить наряд на сегодня. До конца дня его можно менять, номер и голоса остаются
+create or replace function gm_look_put(p_id uuid, p_look jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'utc')::date;
+begin
+  if not gm_look_ok(p_look) then return jsonb_build_object('ok', false, 'error', 'look'); end if;
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  update gm_looks set look = p_look where player = p_id and day = d;
+  if not found then
+    insert into gm_looks(player, day, look) values (p_id, d, p_look) on conflict (player, day) do update set look = excluded.look;
+    -- Старое убираем понемногу и только при первом наряде игрока за день. Строки, занятые другим запросом, пропускаем
+    delete from gm_looks where k in (select k from gm_looks where day < d - 14 order by day limit 200 for update skip locked);
+    delete from gm_look_votes where (player, day) in (select player, day from gm_look_votes where day < d - 14 order by day limit 200 for update skip locked);
+  end if;
+  return jsonb_build_object('ok', true, 'day', d);
+end $$;
+
+-- До 12 случайных нарядов дня: без своего и без тех, за которые игрок уже голосовал. Ни имён, ни номеров игроков здесь нет
+create or replace function gm_look_list(p_id uuid) returns jsonb
+language sql volatile security definer set search_path = public as $$
+  select jsonb_build_object('day', (now() at time zone 'utc')::date, 'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k, 'look', q.look))
+    from (select k, look from gm_looks where day = (now() at time zone 'utc')::date and player <> p_id
+      and exists (select 1 from gm_players where id = p_id) and not exists (select 1 from gm_gone where id = p_id)
+      and k <> all (coalesce((select seen from gm_look_votes where player = p_id and day = (now() at time zone 'utc')::date), '{}'))
+      order by random() limit 12) q), '[]'::jsonb));
+$$;
+
+-- Голос за наряд: сегодняшний, чужой, один раз и не больше 15 за день
+create or replace function gm_look_vote(p_id uuid, p_win bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'utc')::date; who uuid;
+begin
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  -- Свой и чужой наряд занимаем сразу и по порядку номеров: два игрока могут в один миг голосовать друг за друга
+  perform 1 from gm_looks where day = d and (k = p_win or player = p_id) order by k for update;
+  select player into who from gm_looks where k = p_win and day = d;
+  if who is null then return jsonb_build_object('ok', false, 'error', 'nolook'); end if;
+  if who = p_id then return jsonb_build_object('ok', false, 'error', 'own'); end if;
+  insert into gm_look_votes as v (player, day, n, seen) values (p_id, d, 1, array[p_win])
+    on conflict (player, day) do update set n = v.n + 1, seen = v.seen || p_win where v.n < 15 and p_win <> all (v.seen);
+  if not found then
+    return jsonb_build_object('ok', false, 'error', case when exists (select 1 from gm_look_votes where player = p_id and day = d and p_win = any (seen)) then 'again' else 'limit' end);
+  end if;
+  update gm_looks set votes = votes + (k = p_win)::int, voted = voted + (player = p_id)::int where day = d and (k = p_win or player = p_id);
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Сколько голосов других игроков получил свой наряд за день
+create or replace function gm_look_mine(p_id uuid, p_day date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('votes', coalesce((select votes from gm_looks where player = p_id and day = p_day), 0));
 $$;
 
 -- ---------- Для админ-панели ----------
@@ -254,9 +360,10 @@ end $$;
 -- Изменить ресурсы. p_player null: всем. p_op: {"m":"add"|"set","coins":..,"e":..,"lvl":..}
 create or replace function gm_admin_send(p_token text, p_player uuid, p_op jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare o jsonb; lo int := case when p_op ->> 'm' = 'add' then -999999 else 0 end;
+declare o jsonb; lo int;
 begin
   if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  lo := case when p_op ->> 'm' = 'add' then -999999 else 0 end;
   o := jsonb_strip_nulls(jsonb_build_object('coins', gm_int(p_op, 'coins', lo, 999999), 'e', gm_int(p_op, 'e', greatest(lo, -9999), 9999), 'lvl', gm_int(p_op, 'lvl', 1, 99)));
   if o = '{}'::jsonb or coalesce(p_op ->> 'm', '') not in ('add', 'set') then return jsonb_build_object('error', 'empty'); end if;
   if p_player is not null and not exists (select 1 from gm_players where id = p_player) then return jsonb_build_object('error', 'noplayer'); end if;
@@ -303,16 +410,20 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- Начать игру заново у всех. Прежние сохранения остаются в копиях, имена и личные настройки энергии не меняются
+-- Начать игру заново у всех. Прежние сохранения остаются в копиях, имена и личные настройки энергии не меняются. Наряды конкурса и голоса убираются
 create or replace function gm_reset_all() returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
+  -- Ждём тех, кто прямо сейчас ставит наряд или голосует: новые подождут конца сброса
+  perform pg_advisory_xact_lock(7230003);
   insert into gm_backups(player, save) select id, save from gm_players where save is not null on conflict do nothing;
   update gm_config set epoch = epoch + 1 where one;
   delete from gm_cmds where true;
   update gm_players set save = null, saved_at = null, state = '{}'::jsonb where true;
   get diagnostics n = row_count;
+  delete from gm_look_votes where true;
+  delete from gm_looks where true;
   return n;
 end $$;
 
@@ -326,9 +437,10 @@ end $$;
 -- Создать событие. p: {title, txt, kind, act, n, coins, e, wait: дней до начала, days: сколько дней идёт}
 create or replace function gm_admin_event(p_token text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare ttl text := left(btrim(coalesce(p ->> 'title', '')), 40); k text := p ->> 'kind'; st timestamptz;
+declare ttl text; k text; st timestamptz;
 begin
   if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  ttl := left(btrim(coalesce(p ->> 'title', '')), 40); k := p ->> 'kind';
   if ttl = '' or coalesce(k, '') not in ('coins2', 'xp2', 'energy2', 'goal') or gm_int(p, 'days', 1, 90) is null
     or (k = 'goal' and (coalesce(p ->> 'act', '') not in ('give', 'merge', 'spend') or gm_int(p, 'n', 1, 9999) is null))
     then return jsonb_build_object('error', 'empty'); end if;
@@ -350,8 +462,8 @@ begin
 end $$;
 
 -- ---------- Права ----------
-revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_live(), gm_reset_all(), gm_far(jsonb), gm_int(jsonb, text, int, int) from public, anon, authenticated;
-revoke all on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text) from public;
-grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text) to anon, authenticated;
+revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_live(), gm_reset_all(), gm_far(jsonb), gm_int(jsonb, text, int, int), gm_look_ok(jsonb), gm_look_in(uuid) from public, anon, authenticated;
+revoke all on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text), gm_look_put(uuid, jsonb), gm_look_list(uuid), gm_look_vote(uuid, bigint), gm_look_mine(uuid, date) from public;
+grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text), gm_look_put(uuid, jsonb), gm_look_list(uuid), gm_look_vote(uuid, bigint), gm_look_mine(uuid, date) to anon, authenticated;
 notify pgrst, 'reload schema';
 select 'Готово. Теперь задайте пароль: select gm_set_password(''...'');' as result;

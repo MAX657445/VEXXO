@@ -62,7 +62,7 @@ svg{display:block}
 #info p{margin:0;flex:1}#info small{display:block;color:var(--mint);font-size:13px}
 .btn{background:var(--coral);color:#3a0a04;font-weight:800;border-radius:12px;padding:0 14px;min-height:44px}
 .btn.alt{background:var(--mint);color:var(--ink)}.btn:disabled{background:#cfdedb;color:#48605f;cursor:default}
-#tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--deep);padding-bottom:env(safe-area-inset-bottom,0)}
+#tabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--deep);padding-bottom:env(safe-area-inset-bottom,0)}
 #tabs button{position:relative;color:var(--mint);min-height:52px;font-weight:800;font-size:15px;border-top:4px solid transparent}
 #tabs button[aria-selected=true]{color:#fff;border-color:var(--coral)}
 #tabs .dot::after{right:8px;top:6px}
@@ -115,4 +115,6 @@ svg{display:block}
 #coach .p{width:48px;height:48px}#coach p{margin:0;font-size:15px;line-height:1.3}#coach small{font-size:13px;color:#3d6266}
 #coach .bs{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px}#coach .btn{padding:0 22px}#coach .btn:only-child{margin-left:auto}
 #hand.fl svg{transform:rotate(180deg)}body #tut:not([hidden])+#toast{top:8px;bottom:auto}body #tut.up:not([hidden])+#toast{top:44%}
-#box .adm label{flex:1;font-weight:800}#box .adm .btn{min-width:44px;padding:0;text-align:center;font-size:20px}#box .adm{gap:6px}.adm input{width:80px;min-height:44px;border:2px solid #9cc4ba;border-radius:12px;background:#fff;color:var(--ink);font:800 17px Nunito,system-ui,sans-serif;text-align:center;-moz-appearance:textfield}.adm input::-webkit-inner-spin-button{display:none}
+#va{background:var(--foam);overflow:auto}#va>div{max-width:520px;width:100%;margin:0 auto;padding:18px 14px 28px}#va h2{font-size:27px}#va p{margin:6px 0 12px;font-size:15px}#va>div>.btn{display:block;width:100%;margin-top:8px}
+.adm{gap:6px;background:#fff}.adm label{flex:1;font-weight:800}.adm .btn{min-width:44px;padding:0;font-size:20px}.adm input{width:84px;min-height:44px;border:2px solid #9cc4ba;border-radius:12px;background:#fff;color:var(--ink);font:800 17px Nunito,system-ui,sans-serif;text-align:center;-moz-appearance:textfield}.adm input::-webkit-inner-spin-button{display:none}
+#tabs:has([data-v=va]:not([hidden])) button{font-size:13px}

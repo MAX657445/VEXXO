@@ -22,6 +22,11 @@ create table if not exists gm_players (
   sec int check (sec between 1 and 3600),
   cap int check (cap between 10 and 2000)
 );
+-- Облачное сохранение: rev растёт с каждой записью, dev показывает, с какого устройства она пришла
+alter table gm_players add column if not exists save jsonb;
+alter table gm_players add column if not exists saved_at timestamptz;
+alter table gm_players add column if not exists rev int not null default 0;
+alter table gm_players add column if not exists dev text;
 create index if not exists gm_players_seen on gm_players (seen_at desc);
 
 -- Изменения ресурсов. player пустой: для всех, кто уже играл в момент отправки
@@ -32,6 +37,29 @@ create table if not exists gm_cmds (
   at timestamptz not null default now()
 );
 create index if not exists gm_cmds_player on gm_cmds (player, id);
+
+-- Прошлые копии сохранений: раз в сутки и всякий раз, когда новая игра оказалась короче прежней. Хранятся 4 последние
+create table if not exists gm_backups (
+  player uuid not null references gm_players(id) on delete cascade,
+  at timestamptz not null default clock_timestamp(),
+  save jsonb not null,
+  primary key (player, at)
+);
+
+-- События: их создаёт автор на своей странице, игра получает их сама
+create table if not exists gm_events (
+  id bigint generated always as identity primary key,
+  title text not null check (char_length(title) between 1 and 40),
+  txt text not null default '' check (char_length(txt) <= 200),
+  kind text not null check (kind in ('coins2', 'xp2', 'energy2', 'goal')),
+  act text check (act in ('give', 'merge', 'spend')),
+  n int check (n between 1 and 9999),
+  coins int not null default 0 check (coins between 0 and 99999),
+  e int not null default 0 check (e between 0 and 999),
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  check (kind <> 'goal' or (act is not null and n is not null))
+);
 
 create table if not exists gm_pass (one boolean primary key default true check (one), salt text not null, hash text not null);
 create table if not exists gm_tokens (hash text primary key, until timestamptz not null);
@@ -44,7 +72,10 @@ alter table gm_cmds enable row level security;
 alter table gm_pass enable row level security;
 alter table gm_tokens enable row level security;
 alter table gm_fails enable row level security;
-revoke all on gm_config, gm_players, gm_cmds, gm_pass, gm_tokens, gm_fails from public, anon, authenticated;
+alter table gm_events enable row level security;
+alter table gm_backups enable row level security;
+revoke all on gm_config, gm_players, gm_cmds, gm_events, gm_backups, gm_pass, gm_tokens, gm_fails from public, anon, authenticated;
+revoke all on sequence gm_cmds_id_seq, gm_events_id_seq from public, anon, authenticated;
 
 -- ---------- Служебные функции ----------
 create or replace function gm_hash(p_salt text, p_text text) returns text
@@ -60,7 +91,7 @@ create or replace function gm_set_password(p_pass text) returns text
 language plpgsql security definer set search_path = public as $$
 declare s text := gen_random_uuid()::text;
 begin
-  if char_length(coalesce(p_pass, '')) < 8 then raise exception 'Пароль должен быть не короче 8 знаков'; end if;
+  if char_length(coalesce(p_pass, '')) not between 8 and 200 then raise exception 'Пароль должен быть от 8 до 200 знаков'; end if;
   insert into gm_pass(salt, hash) values (s, gm_hash(s, p_pass))
   on conflict (one) do update set salt = excluded.salt, hash = excluded.hash;
   delete from gm_tokens where true;
@@ -81,11 +112,26 @@ language sql immutable set search_path = public as $$
 $$;
 
 -- ---------- Для игры ----------
--- Игрок сообщает своё состояние и получает настройки и новые изменения. id случайный и служит ключом игрока
-create or replace function gm_sync(p_id uuid, p_name text, p_state jsonb, p_cursor bigint) returns jsonb
+-- События, которые идут сейчас
+create or replace function gm_live() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'title', q.title, 'txt', q.txt, 'kind', q.kind, 'act', q.act, 'n', q.n,
+      'coins', q.coins, 'e', q.e, 'left', ceil(extract(epoch from q.ends_at - now()))::bigint) order by q.ends_at), '[]'::jsonb)
+  from (select * from gm_events where starts_at <= now() and ends_at > now() order by ends_at limit 5) q;
+$$;
+
+-- Насколько далеко зашла игра: глава, сцена, заказы
+create or replace function gm_far(p jsonb) returns bigint
+language sql immutable set search_path = public as $$
+  select coalesce(gm_int(p, 'cap', 0, 999), 0)::bigint * 100000000 + coalesce(gm_int(p, 'sc', 0, 999), 0) * 100000 + coalesce(gm_int(p, 'done', 0, 99999), 0);
+$$;
+
+-- Игрок сообщает своё состояние и сохранение, получает настройки и новые изменения. id случайный и служит ключом игрока
+drop function if exists gm_sync(uuid, text, jsonb, bigint);
+create or replace function gm_sync(p_id uuid, p_name text, p_state jsonb, p_cursor bigint, p_save jsonb default null, p_rev int default null, p_dev text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  c gm_config; pl gm_players; cur bigint; top bigint;
+  c gm_config; pl gm_players; cur bigint; top bigint; ok boolean;
   st jsonb := jsonb_strip_nulls(jsonb_build_object(
     'coins', gm_int(p_state, 'coins', 0, 9999999), 'e', gm_int(p_state, 'e', 0, 99999), 'lvl', gm_int(p_state, 'lvl', 1, 999),
     'max', gm_int(p_state, 'max', 0, 99999), 'ch', gm_int(p_state, 'ch', 0, 99), 'done', gm_int(p_state, 'done', 0, 999999),
@@ -94,35 +140,60 @@ declare
 begin
   select * into c from gm_config;
   if p_id is null then return jsonb_build_object('sec', c.sec, 'cap', c.cap, 'cmds', '[]'::jsonb); end if;
-  select * into pl from gm_players where id = p_id;
+  select * into pl from gm_players where id = p_id for update;
   if pl.id is null then
     select coalesce(max(id), 0) into top from gm_cmds;
-    if (select count(*) from gm_players) >= 20000 then
+    -- Не больше 300 новых игроков в час: иначе один скрипт быстро займёт все места
+    if (select count(*) from gm_players) >= 10000 or (select count(*) from gm_players where first_at > now() - interval '1 hour') >= 300 then
       return jsonb_build_object('sec', c.sec, 'cap', c.cap, 'cursor', top, 'cmds', '[]'::jsonb);
     end if;
     insert into gm_players(id, name, state, cursor) values (p_id, nm, st, top) on conflict (id) do nothing;
-    select * into pl from gm_players where id = p_id;
+    select * into pl from gm_players where id = p_id for update;
+  end if;
+  -- С другого устройства уже сохранили более новую игру: старая копия её не затирает
+  if pl.save is not null and pl.rev > coalesce(p_rev, 0) and pl.dev is distinct from left(p_dev, 40) then
+    return jsonb_build_object('newer', pl.save, 'rev', pl.rev);
+  end if;
+  ok := coalesce(jsonb_typeof(p_save) = 'object' and octet_length(p_save::text) <= 24000, false);
+  if ok and pl.save is not null and (gm_far(p_save) < gm_far(pl.save)
+    or not exists (select 1 from gm_backups where player = p_id and at > now() - interval '20 hours')) then
+    insert into gm_backups(player, save) values (p_id, pl.save) on conflict do nothing;
+    delete from gm_backups where player = p_id and at not in (select at from gm_backups where player = p_id order by gm_far(save) desc, at desc limit 1)
+      and at not in (select at from gm_backups where player = p_id order by at desc limit 3);
   end if;
   cur := greatest(0, coalesce(p_cursor, pl.cursor));
-  update gm_players set name = nm, state = st, seen_at = now(), cursor = cur where id = p_id;
-  return jsonb_build_object('sec', coalesce(pl.sec, c.sec), 'cap', coalesce(pl.cap, c.cap), 'cursor', cur,
+  update gm_players set name = nm, state = st, seen_at = now(), cursor = cur,
+    save = case when ok then p_save else save end, saved_at = case when ok then now() else saved_at end,
+    rev = rev + ok::int, dev = case when ok then left(p_dev, 40) else dev end
+  where id = p_id returning * into pl;
+  return jsonb_build_object('sec', coalesce(pl.sec, c.sec), 'cap', coalesce(pl.cap, c.cap), 'cursor', cur, 'rev', pl.rev, 'saved', ok, 'events', gm_live(),
     'cmds', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'op', q.op) order by q.id)
       from (select id, op from gm_cmds where id > cur and (player = p_id or player is null) order by id limit 50) q), '[]'::jsonb));
 end $$;
 
+-- Вернуть сохранение по личной ссылке игрока
+create or replace function gm_load(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('save', save, 'rev', rev, 'name', name) from gm_players where id = p_id and save is not null;
+$$;
+
 -- ---------- Для админ-панели ----------
 -- Неверные попытки считаются: после 10 за 10 минут вход закрывается. Ошибка возвращается значением, чтобы попытка записалась
+alter table gm_fails add column if not exists ip text not null default '';
 create or replace function gm_login(p_pass text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare p gm_pass; t text;
+declare p gm_pass; t text; h jsonb := nullif(current_setting('request.headers', true), '')::jsonb; who text;
 begin
+  -- Счёт свой у каждого адреса (у IPv6 у каждой сети /64), чтобы чужие попытки не закрывали вход автору. Общий предел: от перебора с многих адресов
+  who := left(array_to_string((string_to_array(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-forwarded-for', ''), ':'))[1:4], ':'), 60);
   perform pg_advisory_xact_lock(7230001);
-  if (select count(*) from gm_fails where at > now() - interval '10 minutes') >= 10 then return jsonb_build_object('error', 'wait'); end if;
+  if (select count(*) from gm_fails where at > now() - interval '10 minutes' and ip = who) >= 10
+    or (select count(*) from gm_fails where at > now() - interval '10 minutes') >= 2000 then return jsonb_build_object('error', 'wait'); end if;
   select * into p from gm_pass;
   if p.hash is null then return jsonb_build_object('error', 'nopass'); end if;
   if left(coalesce(p_pass, ''), 200) = '' or gm_hash(p.salt, left(p_pass, 200)) <> p.hash then
     delete from gm_fails where at < now() - interval '1 day';
-    insert into gm_fails default values;
+    insert into gm_fails(ip) values (who);
     return jsonb_build_object('error', 'wrong');
   end if;
   t := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
@@ -141,11 +212,14 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
   return jsonb_build_object(
+    'events', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'title', q.title, 'kind', q.kind, 'act', q.act, 'n', q.n, 'coins', q.coins, 'e', q.e,
+        'wait', greatest(0, extract(epoch from q.starts_at - now()))::bigint, 'left', extract(epoch from q.ends_at - now())::bigint) order by q.starts_at)
+      from (select * from gm_events where ends_at > now() order by starts_at limit 50) q), '[]'::jsonb),
     'config', (select jsonb_build_object('sec', sec, 'cap', cap) from gm_config),
     'total', (select count(*) from gm_players),
     'online', (select count(*) from gm_players where seen_at > now() - interval '1 minute'),
     'players', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'ago', extract(epoch from now() - q.seen_at)::int,
-        'state', q.state, 'sec', q.sec, 'cap', q.cap,
+        'saved', extract(epoch from now() - q.saved_at)::int, 'state', q.state, 'sec', q.sec, 'cap', q.cap,
         'wait', (select count(*) from gm_cmds m where m.id > q.cursor and (m.player = q.id or m.player is null))) order by q.seen_at desc)
       from (select * from gm_players order by seen_at desc limit 200) q), '[]'::jsonb));
 end $$;
@@ -182,9 +256,60 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- Прошлые копии игрока и возврат к одной из них. Нынешняя игра при возврате тоже попадает в копии
+create or replace function gm_admin_backups(p_token text, p_player uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  return jsonb_build_object('list', coalesce((select jsonb_agg(jsonb_build_object('at', at, 'ago', extract(epoch from now() - at)::bigint, 'ch', gm_int(save, 'cap', 0, 99),
+    'sc', gm_int(save, 'sc', 0, 99), 'done', gm_int(save, 'done', 0, 999999), 'coins', gm_int(save, 'coins', 0, 9999999), 'lvl', gm_int(save, 'lvl', 0, 999)) order by at desc)
+    from gm_backups where player = p_player), '[]'::jsonb));
+end $$;
+
+create or replace function gm_admin_restore(p_token text, p_player uuid, p_at timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare b jsonb; pl gm_players;
+begin
+  if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  select * into pl from gm_players where id = p_player for update;
+  select save into b from gm_backups where player = p_player and at = p_at;
+  if b is null then return jsonb_build_object('error', 'nobackup'); end if;
+  if pl.save is not null then insert into gm_backups(player, save) values (p_player, pl.save) on conflict do nothing; end if;
+  -- net.n: счётчик, по которому игра понимает, что это решение, а не просто старая копия
+  b := b || jsonb_build_object('net', coalesce(b -> 'net', '{}'::jsonb) || jsonb_build_object('n', greatest(coalesce(gm_int(b -> 'net', 'n', 0, 1000000), 0), coalesce(gm_int(pl.save -> 'net', 'n', 0, 1000000), 0)) + 1));
+  update gm_players set save = b, rev = rev + 1, dev = 'admin', saved_at = now() where id = p_player;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Создать событие. p: {title, txt, kind, act, n, coins, e, wait: дней до начала, days: сколько дней идёт}
+create or replace function gm_admin_event(p_token text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ttl text := left(btrim(coalesce(p ->> 'title', '')), 40); k text := p ->> 'kind'; st timestamptz;
+begin
+  if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  if ttl = '' or coalesce(k, '') not in ('coins2', 'xp2', 'energy2', 'goal') or gm_int(p, 'days', 1, 90) is null
+    or (k = 'goal' and (coalesce(p ->> 'act', '') not in ('give', 'merge', 'spend') or gm_int(p, 'n', 1, 9999) is null))
+    then return jsonb_build_object('error', 'empty'); end if;
+  if (select count(*) from gm_events where ends_at > now()) >= 20 then return jsonb_build_object('error', 'many'); end if;
+  st := now() + make_interval(days => coalesce(gm_int(p, 'wait', 0, 365), 0));
+  insert into gm_events(title, txt, kind, act, n, coins, e, starts_at, ends_at) values (ttl, left(btrim(coalesce(p ->> 'txt', '')), 200), k,
+    case when k = 'goal' then p ->> 'act' end, case when k = 'goal' then gm_int(p, 'n', 1, 9999) end,
+    case when k = 'goal' then coalesce(gm_int(p, 'coins', 0, 99999), 0) else 0 end, case when k = 'goal' then coalesce(gm_int(p, 'e', 0, 999), 0) else 0 end,
+    st, st + make_interval(days => gm_int(p, 'days', 1, 90)));
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function gm_admin_event_stop(p_token text, p_id bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  update gm_events set ends_at = now(), starts_at = least(starts_at, now()) where id = p_id and ends_at > now();
+  return jsonb_build_object('ok', found);
+end $$;
+
 -- ---------- Права ----------
-revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_int(jsonb, text, int, int) from public, anon, authenticated;
-revoke all on function gm_sync(uuid, text, jsonb, bigint), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb) from public;
-grant execute on function gm_sync(uuid, text, jsonb, bigint), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb) to anon, authenticated;
+revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_live(), gm_far(jsonb), gm_int(jsonb, text, int, int) from public, anon, authenticated;
+revoke all on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz) from public;
+grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz) to anon, authenticated;
 notify pgrst, 'reload schema';
 select 'Готово. Теперь задайте пароль: select gm_set_password(''...'');' as result;

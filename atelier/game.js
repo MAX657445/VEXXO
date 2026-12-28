@@ -15,6 +15,9 @@ let S,sel=-1,held=-1,tab='vb',sold=null,undoM=null,trying=null,dlgQ=null,idle;
 // ---------- состояние ----------
 const it=(c,l)=>({c,l}),cov=o=>({...o,k:1});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+// Случайный номер игрока: по нему сервер узнаёт этот браузер
+const uid=()=>{const a=crypto.getRandomValues(new Uint8Array(16));a[6]=a[6]&15|64;a[8]=a[8]&63|128;const h=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');return[h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')};
+const code=id=>id.slice(0,6).toUpperCase(),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const fresh=()=>{const b=Array(N+SH).fill(null),R=[['f',1],['j',1],['f',2],['j',2],['f',1],['j',1],['f',1]];
  for(let i=0;i<14;i++)b[i]=cov(it(...R[(i*3)%7]));
  b[0]=cov(it('j',3));b[6]=cov(it('f',3));b[14]=cov(it('f',2));b[20]=cov(it('j',2));
@@ -23,12 +26,12 @@ const fresh=()=>{const b=Array(N+SH).fill(null),R=[['f',1],['j',1],['f',2],['j',
 // Старые сохранения: стол, монеты, наряды и мастерская остаются, а новая история начинается с первой сцены
 const upgrade=s=>{if(s.v==1){s.v=2;while(s.b.length<N+SH)s.b.push(null)}
  if(s.plot!=3){if(s.sc||s.cap)s.note=1;s.plot=3;s.cap=s.sc=s.done=s.next=0;s.ords=[];s.ch={};s.shows=[0,0,0];s.clues=[];delete s.show}
- s.wear.hair??='curls';s.room??=[];s.xp??=0;s.lvl??=1;s.seen??={};s.mus??=1;s.day??=null;s.gl??={};s.clues??=[];s.tut??=99;
+ s.wear.hair??='curls';s.room??=[];s.xp??=0;s.lvl??=1;s.seen??={};s.mus??=1;s.day??=null;s.gl??={};s.clues??=[];s.tut??=99;s.net??={id:uid()};
  for(const o of s.b)if(o?.c&&!o.k)s.seen[o.c]=Math.max(s.seen[o.c]||0,o.l);return s};
 const valid=s=>s&&(s.v==1&&s.b?.length==N||s.v==2&&s.b?.length==N+SH);
 let stale=0;const save=()=>{if(stale)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}self.claude?.hot?.snapshot?.(()=>({S}))};
 // Секунд на 1 энергию и начальный запас: обычные значения и то, что задано в админ-панели
-const BASE={sec:20,cap:80},esec=()=>S.adm?.sec||BASE.sec,emax=()=>(S.adm?.cap||BASE.cap)+5*S.room.length,xpNeed=()=>30+20*S.lvl;
+const BASE={sec:20,cap:80},esec=()=>S.adm?.sec||S.srv?.sec||BASE.sec,emax=()=>(S.adm?.cap||S.srv?.cap||BASE.cap)+5*S.room.length,xpNeed=()=>30+20*S.lvl;
 const isIt=o=>o&&o.c&&!o.k,same=(a,b)=>isIt(a)&&isIt(b)&&a.c==b.c&&a.l==b.l&&a.l<ITEMS[a.c].length;
 const val=o=>Math.max(1,2**(o.l-2)|0);
 const rnd=n=>Math.random()*n|0;
@@ -112,7 +115,7 @@ const move=(a,b)=>{if(a==b)return;const A=S.b[a],B=S.b[b];if(!A||A.k||B?.k){beep
   ev('merge');act('merge');if(o.l>=4)act('make4');xp(o.l);done();pop(b);sparks(b)}
  else{S.b[a]=B;S.b[b]=A;sel=b;done()}};
 const sell=i=>{const o=S.b[i];if(!isIt(o)){toast('Это не продаётся.');return}undoM=null;sold={i,o};S.coins+=val(o);S.b[i]=null;sel=-1;beep(300);act('sell');done()};
-const done=()=>{gifts();save();draw();nudge()};
+const done=()=>{if(TT())skipTo();gifts();save();draw();nudge()};
 const catUI=()=>{const o=S.b[sel];plain(`<h2>Что из чего получается</h2>${Object.keys(ITEMS).filter(c=>S.seen[c]).sort((a,b)=>(b==o?.c)-(a==o?.c)).map(c=>`<p style="margin:10px 0 0">${GEN[c][0]}</p><div class="cat">${ITEMS[c].map((x,i)=>`<span title="${i<S.seen[c]?x[0]:'Ещё не открыто'}">${i<S.seen[c]?item(c,i+1):'?'}</span>`).join('')}</div>`).join('')}<button class="btn mid" data-a="0">Закрыть</button>`);dlgQ=close};
 // ---------- диалоги ----------
 const show_=(h,cls)=>{const d=$('#dlg');d.className=cls;put($('#box'),h);$('#box')._h=null;d.hidden=false;$('#app').inert=true;$('#tut').hidden=true;$('#box').scrollTop=0;d.style.setProperty('--bh',(innerHeight-$('#box').getBoundingClientRect().top-14)+'px');($('#box .btn:not(:disabled)'))?.focus({preventScroll:true})};
@@ -129,7 +132,7 @@ const gain=x=>{if(x.gift&&!S.b.some(o=>o?.g==x.gift)&&!S.gift.includes(x.gift))S
  if(x.clue&&!S.clues.some(c=>c[0]==x.clue[0])){S.clues.push(x.clue);setTimeout(()=>toast('Новая улика: '+x.clue[1]),250)}};
 const story=()=>{const C=C0();if(!C||S.sc>=C.sc.length||!$('#dlg').hidden)return;const s=C.sc[S.sc];
  if(S.done<C.at[S.sc]){const m=C.inter[S.done];if(m&&S.im!=S.cap+':'+S.done){const im=S.cap+':'+S.done;bg=C.sc[Math.max(0,S.sc-1)].bg||'quay';run([val_(m)],()=>{S.im=im;save();draw()})}return}
- if(s.show){draw();return}bg=s.bg||'quay';const sk=S.cap+':'+S.sc;if(S.was?.[0]==sk)S.ch={...S.was[1]};else{S.was=[sk,{...S.ch}];save()}
+ if(s.show){if(['p'+S.cap,'f'+S.cap].includes(S.pos?.[0]))show(S.cap);else draw();return}bg=s.bg||'quay';const sk=S.cap+':'+S.sc;if(S.was?.[0]==sk)S.ch={...S.was[1]};else{S.was=[sk,{...S.ch}];save()}
  const end=()=>{const i=S.sc++;gain(s);if(S.cap||i){refill();if(!s.clue)toast('Энергия восстановлена')}fill();done()};
  const q=val_(s.q),q2=s.q2,two=()=>q2?ask(q2[0],q2[1],end):end();
  const L=val_(s.l),z=L[L.length-1],from=S.pos?.[0]==sk?Math.min(S.pos[1],L.length-1):0;run(L,()=>q?ask(z[1].length>120?'Что ответит Тая?':z[0]=='taya'?z[1]:`${CAST[z[0]].n.split(',')[0]}: «${z[1].replace(/[«»]/g,'')}»`,q,two):two(),from,i=>{S.pos=[sk,i];save()})};
@@ -141,12 +144,18 @@ const verdict=t=>{const a=parts(),hit=a.filter(w=>w[3]==t).length,off=a.filter(w
  ['Цельность',off.length?`${off[0][1]} из другой сказки.`:'Ничего лишнего, образ собран.'],
  ['Смелость',S.wear.hat!='none'&&S.wear.neck!='none'?'Шляпа, украшение и ни капли сомнений.':'Хочется ещё одну деталь: шляпу или украшение.']]};
 const show=c=>{const C=CH[c],t=S.ch[C.th]||['sea','snow','fire'][c],first=S.cap==c;bg=C.bg;
- card('taya',`Тема показа: ${THEME[t]}. Сейчас образ тянет на ${stars(t)} из 3 звёзд. Вещи в тему дают двойные очки.`,'<button class="btn" data-a="0">Выйти к зрителям</button><button class="btn alt" data-a="1">Сначала в гардероб</button>');
- dlgQ=i=>{if(i==1){close();go('vw');return}const n=stars(t);
+ const A='p'+c,P='f'+c,at0=k=>first&&S.pos?.[0]==k,mark=(k,n)=>first?i=>{S.pos=[k,i,n];save()}:null;
+ const fin=n=>run(first?C.fin(S,n):[['efim',n>2?'Опять три звезды. Ступени маяка уже не вмещают зрителей.':'Хорошо! Но я видел в твоём гардеробе вещи поярче.',n>2?'surprised':'calm']],()=>{
+    if(first){gain(C.sc[C.sc.length-1]);S.cap++;S.sc=S.done=S.next=0;S.ords=[];S.coins+=100*n;refill();toast(`Глава пройдена! +${100*n} монет`);fill();done();go(S.cap<CH.length?'vb':'vs');story()}else{done();go('vs')}},at0(P)?S.pos[1]:0,mark(P,n));
+ const out=()=>{const n=stars(t);
   run(first?val_(C.sc[C.sc.length-1].l):[['efim','Ещё один выход? Маяк всегда за!','happy']],()=>{bg=C.bg;stage(bg,`<div class="who dl">${doll(S.wear)}</div>`);
    show_(`${starRow(n)}${verdict(t).map(([a,b])=>`<div class="row"><span><b>${a}.</b> ${b}</span></div>`).join('')}<p style="text-align:center;margin:10px 0 0">Очки образа: ${score(t)}.${n<3?' Для трёх звёзд нужно 14.':''}</p><button class="btn mid" data-a="0">Дальше</button>`,'has');chord([392,523,659,784,1047]);
-   dlgQ=()=>{S.shows[c]=Math.max(S.shows[c],n);run(first?C.fin(S,n):[['efim',n>2?'Опять три звезды. Ступени маяка уже не вмещают зрителей.':'Хорошо! Но я видел в твоём гардеробе вещи поярче.',n>2?'surprised':'calm']],()=>{
-    if(first){gain(C.sc[C.sc.length-1]);S.cap++;S.sc=S.done=S.next=0;S.ords=[];S.coins+=100*n;refill();toast(`Глава пройдена! +${100*n} монет`);fill();done();go(S.cap<CH.length?'vb':'vs');story()}else{done();go('vs')}})}})}};
+   dlgQ=()=>{S.shows[c]=Math.max(S.shows[c],n);fin(n)}},at0(A)?S.pos[1]:0,mark(A))};
+ // Закрыли посреди показа: продолжаем с той же реплики
+ if(at0(P)){fin(S.pos[2]);return}
+ if(at0(A)){out();return}
+ card('taya',`Тема показа: ${THEME[t]}. Сейчас образ тянет на ${stars(t)} из 3 звёзд. Вещи в тему дают двойные очки.`,'<button class="btn" data-a="0">Выйти к зрителям</button><button class="btn alt" data-a="1">Сначала в гардероб</button>');
+ dlgQ=i=>{if(i==1){close();go('vw');return}out()}};
 // ---------- вкладки ----------
 const curTheme=()=>{const C=C0();return C&&S.ch[C.th]};
 const readyShow=()=>{const C=C0();return C&&S.sc==C.sc.length-1};
@@ -161,10 +170,10 @@ const met=w=>CH.some((C,c)=>C.sc.some((s,i)=>(c<S.cap||c==S.cap&&i<S.sc)&&(s.w==
 const extra=()=>{const m=BOND.filter(([w])=>met(w));return(m.length?`<h2>Отношения</h2><div class="bd">${m.map(([w,k])=>`<div><span class="p">${face(w,'calm','face')}</span>${CAST[w].n.split(',')[0]}${hearts(Math.max(0,Math.min(5,S.ch[k]||0)))}</div>`).join('')}</div>`:'')+(S.clues.length?`<h2>Доска улик</h2><div class="cl">${S.clues.map(([,n,t])=>`<div><b>${n}</b>${t}</div>`).join('')}</div>`:'')};
 const chapters=()=>put($('#vs>div'),extra()+CH.map((C,c)=>{const past=S.cap>c,cur=S.cap==c;return`<h2>${C.title}</h2>`+(S.cap<c?'<p>Откроется после показа в предыдущей главе.</p>':C.sc.map((s,i)=>{const seen=past||i<S.sc,n=C.at[i]-S.done;return`<div class="st${seen?'':' off'}"><span class="p">${face(s.w,'calm','face')}</span><div><h3>${seen||i==S.sc?s.h:'Впереди'}</h3><p>${seen?s.sum:n>0?`Осталось заказов до сцены: ${n}`:i>S.sc?'Сначала предыдущая сцена':'Можно начинать'}</p>${past&&s.show?starRow(S.shows[c]):''}${seen?`<button class="lk" data-re="${c}:${i}">Перечитать</button>`:''}</div></div>`}).join('')+(past||cur&&readyShow()&&S.done>=C.at[S.sc]?`<button class="btn" data-show="${c}" style="margin-top:12px;width:100%">${past?'Повторить показ':'Начать показ'}</button>`:''))}).join(''));
 const draw=()=>{for(let i=0;i<N+SH;i++)cell(i);orders();info();hud();tabs();looks();if(tab=='vr')roomUI();if(tab=='vw')shop();if(tab=='vs')chapters();tutor()};
-const go=v=>{tab=v;trying=null;enter(v);for(const x of['vb','vr','vw','vs','va'])$('#'+x).hidden=x!=v;draw();if(v=='va')adminUI();if(v=='vb')fit()};
+const go=v=>{tab=v;trying=null;enter(v);for(const x of['vb','vr','vw','vs','va'])$('#'+x).hidden=x!=v;draw();if(v=='va')openAdmin();if(v=='vb')fit()};
 const fit=()=>{const b=$('#bw');if(!b.clientWidth)return;const c=Math.floor(Math.min((b.clientWidth-22)/W,Math.max((b.clientHeight-38)/(H+1),28),78));bd.style.setProperty('--c',c+'px');if(S)tutor()};
-const setUI=()=>{plain(`<h2>Настройки</h2><button class="btn alt" data-a="5">Как играть</button><button class="btn alt" data-a="1" aria-pressed="${!!S.snd}">Звуки: ${S.snd?'включены':'выключены'}</button><button class="btn alt" data-a="2" aria-pressed="${!!S.mus}">Музыка: ${S.mus?'включена':'выключена'}</button><button class="btn alt" data-a="3">Что из чего получается</button><button class="btn alt" data-a="4">Начать историю заново</button><p style="margin:14px 0 0;font-size:15px">Игра сохраняется сама после каждого действия. Закрывай когда угодно: продолжишь с того же места в этом же браузере.</p><button class="btn mid" data-a="0">Вернуться в игру</button>`);
- dlgQ=i=>{if(i==1)S.snd=S.snd?0:1;if(i==2){S.mus=S.mus?0:1;if(S.mus)wake();music()}if(i==1||i==2){save();beep(520);setUI();$(`#box [data-a="${i}"]`).focus()}else if(i==3)catUI();else if(i==5)helpUI();else if(i==4){plain('<h2>Начать заново?</h2><p>Стол, наряды, мастерская и монеты обнулятся.</p><button class="btn" data-a="1">Начать заново</button><button class="btn alt" data-a="0">Продолжить игру</button>');$('#box [data-a="0"]').focus();const t0=Date.now();dlgQ=j=>{if(j&&Date.now()-t0<800)return;close();if(j){replay=0;const adm=S.adm;S=fresh();if(adm)S.adm=adm;daily();sel=held=-1;sold=null;fill();go('vb');save();music();story()}}}else close()}};
+const setUI=()=>{plain(`<h2>Настройки</h2><button class="btn alt" data-a="5">Как играть</button><button class="btn alt" data-a="1" aria-pressed="${!!S.snd}">Звуки: ${S.snd?'включены':'выключены'}</button><button class="btn alt" data-a="2" aria-pressed="${!!S.mus}">Музыка: ${S.mus?'включена':'выключена'}</button><button class="btn alt" data-a="3">Что из чего получается</button><button class="btn alt" data-a="7">Имя: ${esc(S.net.name||'не указано')}</button><button class="btn alt" data-a="4">Начать историю заново</button><p style="margin:14px 0 0;font-size:15px">Игра сохраняется сама после каждого действия. Закрывай когда угодно: продолжишь с того же места в этом же браузере.</p><button class="btn mid" data-a="0">Вернуться в игру</button>`);
+ dlgQ=i=>{if(i==1)S.snd=S.snd?0:1;if(i==2){S.mus=S.mus?0:1;if(S.mus)wake();music()}if(i==1||i==2){save();beep(520);setUI();$(`#box [data-a="${i}"]`).focus()}else if(i==3)catUI();else if(i==5)helpUI();else if(i==7)nameUI();else if(i==4){plain('<h2>Начать заново?</h2><p>Стол, наряды, мастерская и монеты обнулятся.</p><button class="btn" data-a="1">Начать заново</button><button class="btn alt" data-a="0">Продолжить игру</button>');$('#box [data-a="0"]').focus();const t0=Date.now();dlgQ=j=>{if(j&&Date.now()-t0<800)return;close();if(j){replay=0;const{adm,srv,net}=S;S=fresh();S.net=net;if(adm)S.adm=adm;if(srv)S.srv=srv;daily();sel=held=-1;sold=null;fill();go('vb');save();music();story()}}}else close()}};
 // ---------- обучение ----------
 // S.tut номер шага, 99 значит пройдено; replay: повтор из настроек, без ожидания сцен и без подарков
 let replay=0,hk='',sk1='';
@@ -185,15 +194,17 @@ const view=()=>{const T=TT(),g=q=>$(q);if(tab!=T.v)return{t:[g(`#tabs [data-v=${
  case'order':return{t:[g('.ord')],ok:1,x:!replay&&!S.done?'Сверху ждут заказчики. Первый Ефим, ему нужен отрез ткани. Сейчас сделаем!':'Сверху ждут заказчики. Нажми карточку, и увидишь, что нужно и какая будет награда.'};
  case'merge':return P?{t:P.map(i=>cells[i]),d:1,x:'Вот две одинаковые вещи. Перетащи одну на другую!'}:{t:[bd],ok:1,x:'Две одинаковые вещи соединяются в одну, на уровень выше. Перетащи вещь на такую же, когда появится пара.'};
  case'spawn':{const i=tool(replay?0:'f');return S.e<1||near(24)==null?{t:[cells[i]],ok:1,x:'Инструмент достаёт новую вещь за 1 энергию. Для неё нужна свободная клетка.'}:{t:[cells[i]],h:1,x:replay?'Нажми инструмент. Он достанет новую вещь за 1 энергию.':'Получилась вещь получше! Теперь нажми машинку: она достаёт новые вещи за 1 энергию.'}}
- case'give':{const o=S.ords.findIndex(q=>pick(q));if(o>=0)return{t:[g(`[data-o="${o}"]`)],h:1,x:'Готово! Нажми «Отдать» и забери награду.'};const[c,l]=need.need[0],q=pair(c,l);
+ case'give':{const o=S.ords.findIndex(q=>pick(q));if(o>=0)return{t:[g(`[data-o="${o}"]`)],h:1,x:'Готово! Нажми «Отдать» и забери награду.'};const[c,l]=need.need[0],q=pair(c,l),any=pair();
+  if(!q&&near(24)==null)return any?{t:any.map(i=>cells[i]),d:1,x:'Стол полон. Соедини эту пару, и место освободится.'}:{t:[g('#bin')],x:'Стол полон. Перетащи лишнюю вещь на монету, чтобы продать.'};
+  if(!q&&S.e<1)return{t:[g('#en')],x:'Энергия кончилась, но она копится сама. Подожди немного или загляни позже.'};
   return q?{t:q.map(i=>cells[i]),d:1,x:'Есть пара. Соединяй!'}:{t:[cells[tool(c)]],h:1,x:`Нужен ${ITEMS[c][l-1][0].toLowerCase()}. Нажимай машинку, пока не появится пара.`}}
  case'cover':{const i=S.b.map((o,i)=>o?.k?i:-1).filter(i=>i>=0);return{t:i.map(i=>cells[i]),ok:1,x:'Под чехлами спрятаны вещи. Соедини пару на соседней клетке, и чехол спадёт.'}}
  case'shelf':return{t:[g('#board .tag'),...cells.slice(N),g('#bin')],u:1,ok:1,x:'Это полка: убирай сюда то, что пригодится позже. А лишнее перетащи на монету справа, чтобы продать.'};
- case'energy':return{t:[g('#en')],ok:1,x:'Это энергия. Она копится сама, даже когда игра закрыта, а заказы дают её сразу.'};
+ case'energy':return{t:[g('#en')],ok:1,x:`Это энергия. Пока её меньше ${emax()}, она копится сама, даже когда игра закрыта. А заказы дают её сразу.`};
  case'room':{const r=cheap();return r&&S.coins>=r[2]&&!replay?{t:[g(`[data-r=${r[0]}]`)],h:1,x:(S.tg?'В вазе нашлось немного монет. ':'')+'Нажми и почини первую вещь! Каждая прибавит 5 к запасу энергии.'}:{t:[g('#vr .pic')],ok:1,x:'Здесь за монеты оживает мастерская. Каждая вещь прибавляет 5 к запасу энергии.'}}
- case'wear':return{t:[g('#shop .w[data-k=dress]:not(.on)')],ok:1,x:'Первое нажатие примеряет, второе покупает. На показе вещи в тему дают двойные очки.'};
+ case'wear':return{t:[$$('#shop .w[data-k=dress]').find(e=>!S.own.includes(id('dress',e.dataset.x)))||g('#shop .w[data-k=dress]')],ok:1,x:'Первое нажатие примеряет, второе покупает. На показе вещи в тему дают двойные очки.'};
  case'story':return{t:[g('#vs .bd')||g('#vs .st')],ok:1,x:'Тут сердечки героев, улики и сцены. Любую пройденную сцену можно перечитать.'};
- case'day':return{t:[g('#day')],ok:1,x:'Под подарком дела дня: за них дают монеты. Вот и всё, ателье твоё!'}}};
+ case'day':return{t:[g('#day')],ok:1,x:'Здесь дела дня: за них дают монеты. Вот и всё, ателье твоё!'}}};
 const HAND='<svg viewBox="0 0 48 58" aria-hidden="true"><path d="M16 31V9a5.500 5.500 0 0 1 11 0v14l11 3c5 1 7 4 6 9l-2 11c-1 5-4 8-9 8h-9c-4 0-7-2-9-5L5 38c-2-4 3-8 6-5z" fill="#fff" stroke="#07333b" stroke-width="3" stroke-linejoin="round"/><path d="M27 24v8M35 27v6" stroke="#07333b" stroke-width="2.400" stroke-linecap="round"/></svg>';
 const tutor=scr=>{const e=$('#tut');if(!TT()||!ready()||!$('#dlg').hidden||tab=='va'){e.hidden=true;return}
  const V=view(),T=TT(),el=V.t.filter(Boolean);if(!el.length){e.hidden=true;return}e.hidden=false;
@@ -207,28 +218,77 @@ const tutor=scr=>{const e=$('#tut');if(!TT()||!ready()||!$('#dlg').hidden||tab==
  // Место карточки: там, где она не закрывает подсвеченное и меньше всего мешает столу
  const bx=q=>{const r=$(q).getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}},M=bx('#main'),B=bx('#board'),N1=bx('#tabs'),U=bx('#hud'),o1=bx('#orders'),O={x:o1.x,y:U.y,w:o1.w,h:o1.y+o1.h-U.y},land=N1.w<M.w-5,cw=Math.min(430,(land?N1.w:M.w)-12);c.style.width=cw+'px';const ch=c.offsetHeight;
  const ov=(x,y,r)=>Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y));
- const mx=(land?N1.x+N1.w/2:M.x+M.w/2)-cw/2,ca=[[mx,Y-ch-6],[mx,N1.y-ch-6],[mx,O.y+O.h+6],[mx,6],[mx,(Y-ch)/2]];if(M.x>cw)ca.push([M.x-cw-16,Y-ch-40,9e3]);
- let best,bs=1/0;for(const[x,y,far=0]of ca){const q=far+(y<0||y+ch>Y?1e6:0)+R.reduce((a,r)=>a+ov(x,y,r)*50,0)+(tab=='vb'?ov(x,y,B)*4:0)+ov(x,y,N1)*.3+ov(x,y,O)*.6;if(q<bs){bs=q;best=[x,y]}}
+ const mx=(land?N1.x+N1.w/2:M.x+M.w/2)-cw/2,ca=[[mx,Y-ch-6],[mx,N1.y-ch-(V.h&&tab!=T.v?46:6)],[mx,O.y+O.h+6],[mx,6],[mx,(Y-ch)/2]];if(M.x>cw)ca.push([M.x-cw-16,Y-ch-40,9e3]);
+ let best,bs=1/0;for(const[x,y,far=0]of ca){const q=far+(y<0||y+ch>Y?1e6:0)+(V.h&&tab!=T.v?[...R,{x:R[0].x,y:R[0].y-38,w:R[0].w,h:38}]:R).reduce((a,r)=>a+ov(x,y,r)*50,0)+(tab=='vb'?ov(x,y,B)*4:0)+ov(x,y,N1)*.3+ov(x,y,O)*.6;if(q<bs){bs=q;best=[x,y]}}
  c.style.transform=`translate(${best[0]|0}px,${best[1]|0}px)`;e.classList.toggle('up',best[1]<64);
  // Рука: тянет первую вещь ко второй или постукивает по цели
  const h=$('#hand'),on=V.d||V.h,fl=R[0].y+R[0].h/2+56>Y,mid=r=>[r.x+r.w/2-22,r.y+r.h/2-(fl?52:4)],hk1=on?JSON.stringify([V.d,R.slice(0,2)]):'';h.hidden=!on;h.classList.toggle('fl',fl);
  if(hk!=hk1){hk=hk1;h.getAnimations?.().forEach(a=>a.cancel());if(on){const a=mid(R[0]),b=V.d?mid(R[1]):[a[0],a[1]+(fl?-9:9)],t=q=>`translate(${q[0]}px,${q[1]}px)`;h.style.transform=t(a);if(!calm.matches)h.animate(V.d?[{transform:t(a),opacity:0},{transform:t(a),opacity:1,offset:.2},{transform:t(b),opacity:1,offset:.75},{transform:t(b),opacity:0}]:[{transform:t(a)},{transform:t(b)},{transform:t(a)}],{duration:V.d?1700:900,iterations:1/0,easing:'ease-in-out'})}}};
-const helpUI=()=>{const pic={item:()=>item('f',2),gen:()=>gen('f'),order:()=>`<span class="p">${face('efim','happy','face')}</span>`,cover:()=>COVER,shelf:()=>ICON.shelf,energy:()=>ICON.e,coin:()=>ICON.c,star:()=>ICON.x,heart:()=>'<svg viewBox="-3 -4 30 30"><path d="M12 21C2 14 1 9 1 6.500a5.500 5.500 0 0 1 11-1.500 5.500 5.500 0 0 1 11 1.500C23 9 22 14 12 21z" fill="#e8505b"/></svg>'};
+const helpUI=()=>{const pic={item:()=>item('f',2),gen:()=>gen('f'),order:()=>`<span class="p">${face('efim','happy','face')}</span>`,cover:()=>COVER,shelf:()=>ICON.shelf,energy:()=>ICON.e,coin:()=>ICON.c,lvl:()=>ICON.x,star:()=>'<svg viewBox="0 0 64 64"><path d="M32 4l9 18 19 3-14 14 3 20-17-9-17 9 3-20L4 25l19-3z" fill="#ffb62e"/></svg>',heart:()=>'<svg viewBox="-3 -4 30 30"><path d="M12 21C2 14 1 9 1 6.500a5.500 5.500 0 0 1 11-1.500 5.500 5.500 0 0 1 11 1.500C23 9 22 14 12 21z" fill="#e8505b"/></svg>'};
  plain(`<h2>Как играть</h2><button class="btn mid" data-a="1" style="margin-bottom:10px">Пройти обучение</button>${HELP.map(([k,a,b])=>`<div class="row"><span class="ic">${pic[k]()}</span><span><b>${a}.</b> ${b}</span></div>`).join('')}<button class="btn alt mid" data-a="0">Закрыть</button>`);$('#box').scrollTop=0;
- dlgQ=i=>{close();if(i){replay=S.tut==99?1:0;S.tut=0;skipTo();sk1='';go('vb')}}};
+ dlgQ=i=>{close();if(i){replay=S.rp=replay||S.tut==99?1:0;S.tut=0;skipTo();sk1='';go('vb')}}};
 // ---------- админ-панель ----------
-// Вкладка «Админ» появляется после захода по ссылке с ?admin и прячется после ?admin=0. Меняет только игру в этом браузере
+// Вкладка «Админ» появляется после захода по ссылке с ?admin и прячется после ?admin=0. Чужие игры меняются только после входа с паролем
 let admin=0;try{const q=new URLSearchParams(location.search).get('admin');if(q!=null)q=='0'?localStorage.removeItem(KEY+'-admin'):localStorage.setItem(KEY+'-admin',1);admin=+localStorage.getItem(KEY+'-admin')}catch{admin=/[?&]admin(?!=0)/.test(location.search)?1:0}
-$('#tabs [data-v=va]').hidden=!admin;let admQ;
-const ADM=[['coins','Монеты',0,999999,100],['e','Энергия сейчас',0,9999,20],['sec','Секунд на +1 энергию',1,3600,5],['cap','Запас энергии',10,2000,10],['lvl','Уровень',1,99,1]];
-const adminUI=()=>{if($('#va').contains(document.activeElement)&&document.activeElement.tagName=='INPUT')document.activeElement.blur();tick();const v={coins:S.coins,e:S.e,sec:esec(),cap:emax()-5*S.room.length,lvl:S.lvl};
- $('#va').innerHTML=`<div><h2>Админ-панель</h2><p>Меняет игру только в этом браузере.</p>${ADM.map(([k,n,a,b,d],i)=>`<div class="row adm"><label for="ad-${k}">${n}</label><button class="btn alt" data-d="${10+i}" aria-label="${n}: меньше на ${d}">−</button><input id="ad-${k}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v[k]}"><button class="btn alt" data-d="${20+i}" aria-label="${n}: больше на ${d}">+</button></div>`).join('')}<p id="ad-t" style="font-size:15px;margin:10px 0 0"></p><button class="btn" data-d="1">Сохранить</button><button class="btn alt" data-d="2">Подставить обычные значения</button></div>`;
- const F=k=>$('#ad-'+k),num=([k,,a,b])=>{const x=Math.round(+F(k).value);return F(k).value.trim()===''||!isFinite(x)?v[k]:Math.max(a,Math.min(b,x))};
- const time=()=>{const m=num(ADM[3])+5*S.room.length,t=Math.round(m*num(ADM[2])),h=t/3600|0,q=t%3600/60|0;$('#ad-t').textContent=`Полный запас ${m} накопится за ${h?h+' ч ':''}${q||h?q+' мин':t+' с'}. Обычно ${BASE.sec} секунд и ${BASE.cap}.${S.room.length?` Мастерская добавляет ${5*S.room.length} к запасу.`:''}`};time();
- for(const f of ADM){F(f[0]).oninput=time;F(f[0]).onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();admQ(1)}}}
- admQ=i=>{if(i>=10){const f=ADM[i%10];F(f[0]).value=Math.max(f[2],Math.min(f[3],num(f)+(i<20?-f[4]:f[4])));time();return}
-  if(i==2){F('sec').value=BASE.sec;F('cap').value=BASE.cap;time();return}
-  if(i==1){const n=Object.fromEntries(ADM.map(f=>[f[0],num(f)]));if(n.lvl!=S.lvl)S.xp=0;S.coins=n.coins;S.e=n.e;S.lvl=n.lvl;S.t=Date.now();if(n.sec==BASE.sec&&n.cap==BASE.cap)delete S.adm;else S.adm={sec:n.sec,cap:n.cap};toast('Сохранено');done();adminUI()}}};
+$('#tabs [data-v=va]').hidden=!admin;
+const nameUI=()=>{plain(`<h2>Имя игрока</h2><p>Его увидит только автор игры, вместе с главой, монетами и энергией. Можно оставить пустым.</p><input id="nm" maxlength="24" autocomplete="nickname" aria-label="Имя игрока" value="${esc(S.net.name||'')}"><p style="margin:12px 0 0">Твой код: <b>${code(S.net.id)}</b></p><button class="btn mid" data-a="1">Сохранить</button><button class="btn alt mid" data-a="0">Отмена</button>`);$('#nm').onkeydown=e=>{if(e.key=='Enter')dlgQ(1)};dlgQ=i=>{if(i){S.net.name=$('#nm').value.trim();save();nx=0;sync()}setUI()}};
+// Раз в 20 секунд и при возвращении в игру: сообщаем состояние, получаем настройки и изменения от автора
+let nx=0,syncing=0;
+const lim=(x,a,b)=>Math.max(a,Math.min(b,x));
+const setSrv=(sec,cap)=>{if(!sec||!cap||S.srv?.sec==sec&&S.srv?.cap==cap)return;tick();S.srv={sec,cap};S.t=Date.now()};
+const take=o=>{const add=o.m=='add',out=[];tick();if(o.coins!=null){S.coins=lim(add?S.coins+o.coins:o.coins,0,999999);if(add&&o.coins>0)out.push('+'+coins(o.coins))}
+ if(o.e!=null){S.e=lim(add?S.e+o.e:o.e,0,9999);S.t=Date.now();if(add&&o.e>0)out.push(`+${o.e} энергии`)}if(o.lvl!=null&&o.lvl!=S.lvl){S.lvl=lim(o.lvl,1,99);S.xp=0}
+ return out.length?'Подарок от автора игры: '+out.join(', '):'Автор игры изменил твои ресурсы'};
+const sync=async()=>{if(!S||stale||document.hidden||syncing||Date.now()<nx)return;syncing=1;nx=Date.now()+2e4;
+ try{tick();const r=await NET.rpc('gm_sync',{p_id:S.net.id,p_name:S.net.name||'',p_state:{coins:S.coins,e:S.e,lvl:S.lvl,max:emax(),ch:S.cap,done:S.done,room:S.room.length},p_cursor:S.net.cur??null});
+  if(stale||!r)return;setSrv(r.sec,r.cap);S.net.cur??=r.cursor;let m;for(const c of r.cmds||[])if(!(c.id<=S.net.cur)){m=take(c.op);S.net.cur=c.id}
+  save();hud();if(m){toast(m);nx=Date.now()+1500;if(tab!='va')draw()}}
+ catch(e){nx=Date.now()+(e.missing?6e5:6e4)}finally{syncing=0}};
+setInterval(()=>sync(),2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&nx-Date.now()<2e4)nx=0});
+// Панель: общие настройки и игроки через сервер (нужен пароль), внизу настройки только этого браузера
+const TK=KEY+'-gm';let tok='',G=null,gErr='',opened='',sure=0,mine='',admQ;try{tok=localStorage.getItem(TK)||''}catch{}
+const RES=[['coins','Монеты',0,999999,100],['e','Энергия',0,9999,20],['lvl','Уровень',1,99,1]],SPD=[['sec','Секунд на +1 энергию',1,3600,5],['cap','Запас энергии',10,2000,10]],GIFT=[['coins','Монеты',-999999,999999,100],['e','Энергия',-9999,9999,20]];
+const rows=(p,L,v,ph='')=>L.map(([k,n,a,b,d])=>`<div class="row adm"><label for="${p+k}">${n}</label><button class="btn alt" data-d="st:${p+k}:${-d}" aria-label="${n}: меньше на ${d}">−</button><input id="${p+k}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v[k]??''}" placeholder="${ph}"><button class="btn alt" data-d="st:${p+k}:${d}" aria-label="${n}: больше на ${d}">+</button></div>`).join('');
+const num=q=>{const e=$('#'+q),x=Math.round(+e.value);return e.value.trim()===''||!isFinite(x)?null:lim(x,+e.min,+e.max)};
+const dur=t=>{t=Math.round(t);const h=t/3600|0,q=t%3600/60|0;return h||q?`${h?h+' ч ':''}${q} мин`:t+' с'};
+const ago=t=>t<60?'сейчас в игре':t<3600?`был ${t/60|0} мин назад`:t<86400?`был ${t/3600|0} ч назад`:`был ${t/86400|0} дн. назад`;
+const plr=p=>{const s=p.state,o=opened==p.id;return`<div class="pl${o?' on':''}"><button class="ph" data-d="pl:${p.id}" aria-expanded="${o}"><b>${esc(p.name||'Игрок '+code(p.id))}${p.id==S.net.id?' (это ты)':''}</b><small>${code(p.id)}, ${ago(p.ago)}${p.wait?`, ждёт изменений: ${p.wait}`:''}</small><span>${s.ch>2?'История пройдена':'Глава '+((s.ch||0)+1)+', заказов: '+(s.done||0)}. Монеты: ${s.coins??0}. Энергия: ${s.e??0} из ${s.max??0}. Уровень: ${s.lvl??1}${p.sec||p.cap?'. Своя скорость энергии':''}</span></button>${o?`<div>${rows('p-',RES,s)}<p>Своя скорость энергии. Пусто: как у всех.</p>${rows('p-',SPD,p,'как у всех')}<button class="btn" data-d="psave">Сохранить этому игроку</button></div>`:''}</div>`};
+const adminUI=()=>{if(document.activeElement?.closest?.('#va'))document.activeElement.blur();tick();const y=$('#va').scrollTop,me={coins:S.coins,e:S.e,lvl:S.lvl,sec:esec(),cap:emax()-5*S.room.length};
+ const srv=gErr=='missing'?'<p>Сервер игры ещё не подключён. Выполни файл <b>atelier/server/game.sql</b> в Supabase, задай пароль и открой панель снова.</p>'
+  :!tok?`<p>Войди, чтобы менять игру у всех, кто уже играет.</p><input id="gp" type="password" autocomplete="current-password" placeholder="Пароль админки" aria-label="Пароль админки"><button class="btn" data-d="login">Войти</button>${gErr?`<p role="alert"><b>${gErr}</b></p>`:''}`
+  :!G?`<p>${gErr||'Загружаю игроков…'}</p>${gErr?'<button class="btn alt" data-d="load">Повторить</button>':''}`
+  :`<h3>Энергия у всех игроков</h3>${rows('g-',SPD,G.config)}<p id="g-t"></p><button class="btn" data-d="cfg">Сохранить для всех</button>
+   <h3>Подарок всем игрокам</h3>${rows('a-',GIFT,{coins:0,e:0})}<button class="btn" data-d="gift">${sure?`Точно отправить? Игроков: ${G.total}`:'Отправить всем'}</button>
+   <h3>Игроки: ${G.total}, сейчас в игре: ${G.online}</h3><button class="btn alt" data-d="load">Обновить список</button>${G.players.map(plr).join('')||'<p>Пока никого нет.</p>'}${G.total>G.players.length?`<p>Показаны последние ${G.players.length}.</p>`:''}<button class="btn alt" data-d="logout">Выйти из панели</button>`;
+ $('#va').innerHTML=`<div><h2>Админ-панель</h2>${srv}<h3>Только этот браузер</h3>${rows('ad-',[...RES,...SPD],me)}<p id="ad-t"></p><button class="btn" data-d="own">Сохранить здесь</button><button class="btn alt" data-d="base">Энергия как у всех</button></div>`;$('#va').scrollTop=y;
+ const time=()=>{for(const[p,m]of[['g-',0],['ad-',5*S.room.length]]){const t=$('#'+p+'t');if(t){const c=num(p+'cap')??me.cap,q=num(p+'sec')??me.sec;t.textContent=`Полный запас ${c+m} накопится за ${dur((c+m)*q)}. Обычно ${BASE.sec} секунд и ${BASE.cap}.${m?` Мастерская добавляет ${m}.`:''}`}}};time();
+ for(const e of $$('#va input'))e.oninput=()=>{time();if(sure){sure=0;$('[data-d=gift]').textContent='Отправить всем'}};
+ for(const e of $$('#va input[type=number]'))e.onkeydown=q=>{const a={ad:'own',g:'cfg',p:'psave'}[e.id.split('-')[0]];if(q.key=='Enter'&&a)admQ(a)};
+ if($('#gp'))$('#gp').onkeydown=e=>{if(e.key=='Enter')admQ('login')};
+ admQ=async d=>{const[a,b,c]=d.split(':');
+  if(a=='st'){const e=$('#'+b);e.value=lim((num(b)??me[b.slice(b.indexOf('-')+1)]??0)+ +c,+e.min,+e.max);e.oninput();return}
+  if(a=='own'){tick();const g=k=>num('ad-'+k)??me[k];if(g('lvl')!=me.lvl){S.xp=0;S.lvl=g('lvl')}if(g('coins')!=me.coins)S.coins=g('coins');if(g('e')!=me.e)S.e=g('e');const sec=g('sec'),cap=g('cap');if(sec!=me.sec||cap!=me.cap)S.adm={sec,cap};if(!$('#ad-sec').value&&!$('#ad-cap').value||S.adm&&sec==(S.srv?.sec||BASE.sec)&&cap==(S.srv?.cap||BASE.cap))delete S.adm;S.t=Date.now();toast('Сохранено');nx=0;done();adminUI();return}
+  if(a=='base'){delete S.adm;S.t=Date.now();toast('Энергия снова как у всех');done();adminUI();return}
+  if(a=='pl'){opened=opened==b?'':b;adminUI();return}
+  if(a=='gift'&&!sure){if(!num('a-coins')&&!num('a-e')){toast('Впиши, сколько подарить');return}sure=1;$('[data-d=gift]').textContent=`Точно отправить? Игроков: ${G.total}`;return}
+  if(busy)return;busy=1;try{await srvQ(a)}catch(e){fail(e)}finally{busy=0}}};
+let busy=0;
+const fail=e=>{gErr=e.missing?'missing':'Нет связи с сервером. Проверь интернет и попробуй ещё раз.';if(!G||e.missing)adminUI();else toast('Не получилось: нет связи с сервером')};
+const dropTok=m=>{tok='';G=null;gErr=m;try{localStorage.removeItem(TK)}catch{}adminUI()};
+const chk=r=>{if(r?.error=='forbidden'){dropTok('Вход устарел, войди снова.');throw{quiet:1}}if(r?.error){toast('Сервер не принял изменение');throw{quiet:1}}return r};
+const load=async()=>{const r=chk(await NET.rpc('gm_admin_load',{p_token:tok}));G=r;gErr='';if(tab=='va')adminUI()};
+const srvQ=async a=>{try{
+ if(a=='login'){const r=await NET.rpc('gm_login',{p_pass:$('#gp').value});if(r.error){gErr={wrong:'Пароль не подошёл.',wait:'Слишком много попыток. Подожди 10 минут.',nopass:'Пароль ещё не задан: выполни select gm_set_password(...) в Supabase.'}[r.error]||'Не получилось войти.';adminUI();return}tok=r.token;gErr='';try{localStorage.setItem(TK,tok)}catch{}adminUI();await load()}
+ if(a=='load'){await load();toast('Список обновлён')}
+ if(a=='logout'){const t=tok;dropTok('');await NET.rpc('gm_logout',{p_token:t})}
+ if(a=='cfg'){const c=G.config;chk(await NET.rpc('gm_admin_config',{p_token:tok,p_sec:num('g-sec')??c.sec,p_cap:num('g-cap')??c.cap}));toast('Сохранено для всех');nx=0;await sync();await load()}
+ if(a=='gift'){sure=0;const o={m:'add'};for(const k of['coins','e'])if(num('a-'+k))o[k]=num('a-'+k);chk(await NET.rpc('gm_admin_send',{p_token:tok,p_player:null,p_op:o}));toast('Отправлено всем игрокам');await load()}
+ if(a=='psave'){const p=G.players.find(x=>x.id==opened),o={m:'set'};for(const[k]of RES){const v=num('p-'+k);if(v!=null&&v!=p.state[k])o[k]=v}const sec=num('p-sec'),cap=num('p-cap'),spd=sec!=p.sec||cap!=p.cap;
+  if(Object.keys(o).length<2&&!spd){toast('Ничего не изменено');return}
+  if(spd)chk(await NET.rpc('gm_admin_player',{p_token:tok,p_player:p.id,p_sec:sec,p_cap:cap}));if(Object.keys(o).length>1)chk(await NET.rpc('gm_admin_send',{p_token:tok,p_player:p.id,p_op:o}));
+  toast(p.ago<60?'Отправлено, дойдёт за полминуты':'Отправлено, дойдёт при следующем входе');await load()}
+}catch(e){if(!e.quiet)throw e}};
+const openAdmin=()=>{sure=0;if(gErr=='missing')gErr='';adminUI();if(tok&&!busy){busy=1;load().catch(e=>e.quiet||fail(e)).finally(()=>busy=0)}};
 // ---------- ввод ----------
 let dr=null;
 const at=(x,y)=>{const e=document.elementFromPoint(x,y);if(e?.closest?.('#bin'))return-2;const c=e?.closest?.('.c');return c?cells.indexOf(c):-1};
@@ -251,7 +311,7 @@ bd.addEventListener('keydown',e=>{const i=cells.indexOf(document.activeElement);
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#dlg').className=='plain'&&!$('#dlg').hidden)dlgQ?dlgQ(0):close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('c'))return;const D=b.dataset;
  if(D.a!=null){dlgQ?.(+D.a);return}
- if(D.d){admQ?.(+D.d);return}
+ if(D.d){admQ?.(D.d);return}
  if(D.t){D.t=='ok'?step1():skip();return}
  if(D.v)go(D.v);
  else if(D.o!=null)give(+D.o);
@@ -265,7 +325,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if(D.r){const r=ROOM.find(x=>x[0]==D.r);if(S.room.includes(r[0]))return;if(S.coins<r[2]){toast('Не хватает: '+coins(r[2]-S.coins));beep(150);return}S.coins-=r[2];S.room.push(r[0]);ev('room');addE(5);xp(15);chord([392,494,587,784]);toast(`${r[1]}: готово! Запас энергии ${emax()}`);const y=$('#vr').scrollTop;done();$('#vr').scrollTop=y;$(`[data-r=${r[0]}]`)?.focus({preventScroll:true})}
  else if(D.x){const{k,x}=D,w=WEAR[k].find(y=>y[0]==x);if(w[2]&&!S.own.includes(id(k,x))&&!(trying?.k==k&&trying.x==x)){trying={k,x};beep(520,.08)}else{trying=null;if(w[2]&&!S.own.includes(id(k,x))){if(S.coins<w[2]){toast('Не хватает: '+coins(w[2]-S.coins));beep(150);return}S.coins-=w[2];S.own.push(id(k,x));chord([523,784])}S.wear[k]=x;save()}const y=$('#vw').scrollTop;draw();$('#vw').scrollTop=y;$(`.w[data-k=${k}][data-x=${x}]`)?.focus({preventScroll:true})}});
 // ---------- запуск ----------
-const start=d=>{S=d?.S;if(!valid(S))try{S=JSON.parse(localStorage.getItem(KEY))}catch{}S=valid(S)?upgrade(S):fresh();daily();fill();save();go('vb');music();if(S.note){delete S.note;save();plain('<h2>Новая история</h2><p>Сюжет переписан: тайна, улики, любовные линии и три главы. Он начнётся с первой сцены. Стол, монеты, наряды и мастерская остались с тобой.</p><button class="btn mid" data-a="0">Начать</button>');dlgQ=()=>{close();story()}}else story();nudge()};
+const start=d=>{S=d?.S;if(!valid(S))try{S=JSON.parse(localStorage.getItem(KEY))}catch{}S=valid(S)?upgrade(S):fresh();replay=S.rp&&S.tut!=99?1:0;daily();fill();save();go('vb');music();if(S.note){delete S.note;save();plain('<h2>Новая история</h2><p>Сюжет переписан: тайна, улики, любовные линии и три главы. Он начнётся с первой сцены. Стол, монеты, наряды и мастерская остались с тобой.</p><button class="btn mid" data-a="0">Начать</button>');dlgQ=()=>{close();story()}}else story();nudge()};
 $('#top').insertAdjacentHTML('afterbegin',HEADER);$('#day').innerHTML=ICON.gift;
 $('#hand').innerHTML=HAND;
 const ro=new ResizeObserver(fit);ro.observe($('#bw'));addEventListener('resize',()=>S&&tutor());for(const x of['vr','vw','vs'])$('#'+x).addEventListener('scroll',()=>S&&tutor(1),{passive:true});
@@ -273,6 +333,8 @@ const hot=self.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
 setInterval(()=>S&&hud(),1000);
 // Закрыли или свернули игру: записываем всё. Если играли в другой вкладке, берём прогресс оттуда
 addEventListener('pagehide',()=>S&&save());
+// Кнопка «Назад» может вернуть замороженную страницу со старым прогрессом: берём свежий
+addEventListener('pageshow',e=>{if(e.persisted){stale=1;location.reload()}});
 document.addEventListener('visibilitychange',()=>{if(!S)return;if(document.hidden)save();else if(stale)location.reload()});
 addEventListener('storage',e=>{if(e.key==KEY&&!document.hasFocus())stale=1});
 addEventListener('focus',()=>stale&&location.reload());

@@ -22,7 +22,7 @@ const fresh=()=>{const b=Array(N+SH).fill(null),R=[['f',1],['j',1],['f',2],['j',
  for(let i=0;i<14;i++)b[i]=cov(it(...R[(i*3)%7]));
  b[0]=cov(it('j',3));b[6]=cov(it('f',3));b[14]=cov(it('f',2));b[20]=cov(it('j',2));
  b[24]={g:'f'};b[38]={g:'j'};b[30]=it('f',1);b[31]=it('f',1);b[32]=it('j',1);
- return upgrade({v:2,b,e:80,t:Date.now(),coins:20,done:0,next:0,ords:[],own:['work','none','plain'],wear:{dress:'work',hat:'none',neck:'none',shoe:'plain'},sc:0,ch:{},gift:[],snd:1,plot:3,cap:0,shows:[0,0,0],tut:0})};
+ const s=upgrade({v:2,b,e:80,t:Date.now(),coins:20,done:0,next:0,ords:[],own:['work','none','plain'],wear:{dress:'work',hat:'none',neck:'none',shoe:'plain'},sc:0,ch:{},gift:[],snd:1,plot:3,cap:0,shows:[0,0,0],tut:0});s.net.ep='new';return s};
 // Старые сохранения: стол, монеты, наряды и мастерская остаются, а новая история начинается с первой сцены
 const upgrade=s=>{if(s.v==1){s.v=2;while(s.b.length<N+SH)s.b.push(null)}
  if(s.plot!=3){if(s.sc||s.cap)s.note=1;s.plot=3;s.cap=s.sc=s.done=s.next=0;s.ords=[];s.ch={};s.shows=[0,0,0];s.clues=[];delete s.show}
@@ -252,7 +252,7 @@ const helpUI=()=>{const pic={item:()=>item('f',2),gen:()=>gen('f'),order:()=>`<s
  plain(`<h2>Как играть</h2><button class="btn mid" data-a="1" style="margin-bottom:10px">Пройти обучение</button>${HELP.map(([k,a,b])=>`<div class="row"><span class="ic">${pic[k]()}</span><span><b>${a}.</b> ${b}</span></div>`).join('')}<button class="btn alt mid" data-a="0">Закрыть</button>`);$('#box').scrollTop=0;
  dlgQ=i=>{close();if(i){replay=S.rp=replay||S.tut==99?1:0;S.tut=0;skipTo();sk1='';go('vb')}}};
 // ---------- сервер: имя, сохранение, подарки ----------
-const nameUI=()=>{plain(`<h2>Имя игрока</h2><p>Его увидит только автор игры, вместе с главой, монетами и энергией. Можно оставить пустым.</p><input id="nm" maxlength="24" autocomplete="nickname" aria-label="Имя игрока" value="${esc(S.net.name||'')}"><p style="margin:12px 0 0">Твой код: <b>${code(S.net.id)}</b></p><button class="btn mid" data-a="1">Сохранить</button><button class="btn alt mid" data-a="0">Отмена</button>`);$('#nm').onkeydown=e=>{if(e.key=='Enter')dlgQ(1)};dlgQ=i=>{if(i){S.net.name=$('#nm').value.trim();save();nx=0;sync()}setUI()}};
+const nameUI=()=>{plain(`<h2>Имя игрока</h2><p>Его увидит только автор игры, вместе с главой, монетами и энергией. </p><input id="nm" maxlength="24" autocomplete="nickname" aria-label="Имя игрока" value="${esc(S.net.name||'')}"><p style="margin:12px 0 0">Твой код: <b>${code(S.net.id)}</b></p><button class="btn mid" data-a="1">Сохранить</button><button class="btn alt mid" data-a="0">Отмена</button>`);$('#nm').onkeydown=e=>{if(e.key=='Enter')dlgQ(1)};dlgQ=i=>{if(i){const t=$('#nm').value.trim();if(t.length<2){toast('Напиши имя, хотя бы две буквы');return}S.net.name=t;save();nx=0;sync()}setUI()}};
 // Раз в 20 секунд и при возвращении в игру: сообщаем состояние, получаем настройки и изменения от автора
 let nx=0,syncing=0;
 const lim=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -268,29 +268,57 @@ const body=f=>{const q=JSON.stringify({...S,t:0}),up=q!=sent&&(f||Date.now()-sen
 // Чужое сохранение принимаем, только если оно целое и в нём нет разметки: тексты из него попадают на страницу
 const clean=(o,k)=>typeof o=='string'?k=='name'||!/[<>"'`]/.test(o):!o||typeof o!='object'||Object.entries(o).every(([q,v])=>!/[<>"'`]/.test(q)&&clean(v,q));
 const adopt=(s,rev,id)=>{try{if(!valid(s)||!clean(s))return false;const c=upgrade(JSON.parse(JSON.stringify(s)));if(![c.ords,c.own,c.room].every(Array.isArray)||!c.ch||![c.e,c.coins,c.cap,c.sc].every(Number.isFinite))return false}catch{return false}s.net={...s.net,id,rev};try{localStorage.setItem(KEY,JSON.stringify(s))}catch{return false}stale=1;location.reload();return true};
+// Автор начал игру заново у всех (ep) или удалил этого игрока (gone): новая игра с первой сцены
+const wipe=(gone,ep)=>{const{net,snd,mus,srv}=S;S=fresh();Object.assign(S,{snd,mus,note:3});if(srv)S.srv=srv;if(!gone)S.net={...net,n:(net.n||0)+1,ep};
+ try{for(const k of[KEY,KEY+'-b'])localStorage.setItem(k,JSON.stringify(S));localStorage.setItem(KEY+'-id',S.net.id)}catch{return}
+ stale=1;if(gone){self.caches?.delete('atelier-id').catch(()=>{});history.replaceState(null,'',location.pathname+location.search)}location.reload()};
+// Имя обязательно: по нему автор различает игроков
+const begin=()=>{if(S.net.name){story();return}plain('<h2>Как тебя зовут?</h2><p>Напиши имя или прозвище. Его увидит только автор игры.</p><input id="nm" maxlength="24" autocomplete="nickname" aria-label="Имя или прозвище"><button class="btn mid" data-a="1">Начать игру</button>');$('#nm').onkeydown=e=>{if(e.key=='Enter')dlgQ(1)};
+ dlgQ=i=>{if(!i)return;const t=$('#nm').value.trim();if(t.length<2){toast('Напиши имя, хотя бы две буквы');$('#nm').focus();return}S.net.name=t;save();nx=0;sync();close();story()}};
 let hunt=0;const sync=async()=>{if(!S||stale||hunt||document.hidden||syncing||Date.now()<nx)return;syncing=1;nx=Date.now()+2e4;
  try{tick();const r=await NET.rpc('gm_sync',body());
-  if(stale||!r)return;if(r.newer){const W=s=>(s.net?.n||0)*1e9+s.cap*1e7+s.sc*1e5+s.done;if(valid(r.newer)&&W(S)>W(r.newer)){S.net.rev=r.rev;sent='';sentAt=0;nx=Date.now()+1500;save()}else if(!adopt(r.newer,r.rev,S.net.id))S.net.rev=r.rev;return}
-  if(r.rev)S.net.rev=r.rev;setSrv(r.sec,r.cap);setEvs(r.events);S.net.cur??=r.cursor;let m;for(const c of r.cmds||[])if(!(c.id<=S.net.cur)){m=take(c.op);S.net.cur=c.id}
+  if(stale||!r)return;if(r.gone){wipe(1);return}
+  if(r.epoch!=null){if(S.net.ep=='new')S.net.ep=r.epoch;else if((S.net.ep||0)<r.epoch){wipe(0,r.epoch);return}}
+  if(r.newer){const W=s=>(s.net?.n||0)*1e9+s.cap*1e7+s.sc*1e5+s.done;if(valid(r.newer)&&W(S)>W(r.newer)){S.net.rev=r.rev;sent='';sentAt=0;nx=Date.now()+1500;save()}else if(!adopt(r.newer,r.rev,S.net.id))S.net.rev=r.rev;return}
+  if(r.rev)S.net.rev=r.rev;mark();setSrv(r.sec,r.cap);setEvs(r.events);S.net.cur??=r.cursor;let m;for(const c of r.cmds||[])if(!(c.id<=S.net.cur)){m=take(c.op);S.net.cur=c.id}
   save();hud();if(m){sentAt=0;toast(m);nx=Date.now()+1500;draw()}}
  catch(e){sent='';nx=Date.now()+(e.missing?6e5:6e4)}finally{syncing=0}};
 // Свернули или закрыли: успеваем отправить последнее состояние
 const bye=()=>{if(!S||stale||hunt||nx-Date.now()>3e4)return;const b=body(1);if(b.p_save)NET.rpc('gm_sync',b,1).catch(()=>{sent=''})};
 // Личная ссылка: открывает эту же игру на другом телефоне или после очистки браузера
-const linkUI=()=>{const u=location.origin+location.pathname+'#me='+S.net.id;plain(`<h2>Перенести игру</h2><p>Открой эту ссылку на другом телефоне или после очистки браузера, и игра продолжится с этого места. Никому её не показывай: по ней откроется твоя игра.</p><input id="nm" readonly aria-label="Ссылка на твою игру" value="${u}"><button class="btn mid" data-a="1">Скопировать ссылку</button><button class="btn alt mid" data-a="0">Назад</button>`);
- dlgQ=i=>{if(!i){setUI();return}nx=0;sentAt=0;sync();const ok=()=>toast('Ссылка скопирована');$('#nm').select();navigator.clipboard?.writeText(u).then(ok,()=>document.execCommand('copy')&&ok())}};
+const linkUI=()=>{const u=location.origin+location.pathname+'#me='+S.net.id;plain(`<h2>Перенести игру</h2><p>Открой эту ссылку на другом телефоне или после очистки браузера, и игра продолжится с этого места. Никому её не показывай: по ней откроется твоя игра.</p><input id="nm" readonly aria-label="Ссылка на твою игру" value="${u}"><button class="btn mid" data-a="1">Скопировать ссылку</button><button class="btn alt mid" data-a="2">Вставить ссылку с другого места</button><button class="btn alt mid" data-a="0">Назад</button>`);
+ dlgQ=i=>{if(!i){setUI();return}if(i==2){pasteUI(linkUI);return}nx=0;sentAt=0;sync();const ok=()=>toast('Ссылка скопирована');$('#nm').select();navigator.clipboard?.writeText(u).then(ok,()=>document.execCommand('copy')&&ok())}};
+const pasteUI=back=>{plain('<h2>Вставь личную ссылку</h2><p>Там, где ты уже играл, открой настройки, «Перенести игру», и скопируй ссылку. Потом вставь её сюда.</p><input id="nm" autocomplete="off" autocapitalize="off" aria-label="Личная ссылка" placeholder="https://…"><button class="btn mid" data-a="1">Открыть мою игру</button><button class="btn alt mid" data-a="0">Назад</button>');
+ $('#nm').onkeydown=e=>{if(e.key=='Enter')dlgQ(1)};dlgQ=i=>{if(!i){back();return}const m=/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/.exec($('#nm').value);if(!m){toast('Это не личная ссылка');return}if(m[0]==S.net.id){toast('Эта игра уже открыта');return}close();location.hash='me='+m[0]}};
 let lost=false;const IDK=KEY+'-id';
+// На iPhone у Safari, у браузера внутри Telegram и у значка на экране «Домой» память раздельная: в новом месте игра началась бы с нуля.
+// Поэтому номер игрока едет в адресе (#home=), его запоминает значок, и лежит в общем кэше. По нему пустая игра находит свою в облаке
+const APP=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,PHONE=matchMedia('(pointer:coarse)').matches;
+const empty=()=>!S.done&&!S.cap&&S.sc<2&&S.own.length<5&&!S.room.length&&!S.net.n;
+let marked='';const mark=()=>{if(!S||stale||empty()||!S.net.rev||/#me=/.test(location.hash))return;const id=S.net.id;
+ if(PHONE&&!APP&&location.hash!='#home='+id)try{history.replaceState(history.state,'','#home='+id)}catch{}
+ if(marked!=id){marked=id;self.caches?.open('atelier-id').then(c=>c.put('player-id',new Response(id))).catch(()=>{})}};
+const cached=async()=>{try{const t=await(await(await caches.open('atelier-id')).match('player-id'))?.text();return/^[0-9a-f-]{36}$/.test(t||'')?t:''}catch{return''}};
+const find=async()=>{const h=/#home=([0-9a-f-]{36})$/.exec(location.hash)?.[1];if(h==S.net.id||!empty()){mark();return}
+ hunt=1;let id=h||await cached(),r;try{if(id&&id!=S.net.id)r=await NET.rpc('gm_load',{p_id:id})}catch{}hunt=0;
+ if(stale||!empty())return;
+ if(r?.save){if(APP||!h){adopt(r.save,r.rev,id);return}
+  const c=r.save.cap|0,d=r.save.done|0;plain(`<h2>Продолжить игру?</h2><p>По этому адресу уже играли: ${c>2?'история пройдена':`глава ${c+1}`}, заказов сдано ${d}. Если это ты, продолжай с того же места. Если ссылку прислал кто-то другой, начни свою игру.</p><button class="btn" data-a="1">Это моя игра, продолжить</button><button class="btn alt" data-a="0">Начать свою</button>`);
+  dlgQ=i=>{close();if(i&&adopt(r.save,r.rev,id))return;history.replaceState(null,'',location.pathname+location.search);begin()};return}
+ let asked=1;try{asked=localStorage.getItem(KEY+'-ask')}catch{}
+ if(APP&&navigator.standalone&&!S.sc&&!asked){const q=()=>{plain('<h2>Ты уже играл в браузере?</h2><p>У значка на экране своя память. Вставь личную ссылку, и игра продолжится с того же места.</p><button class="btn" data-a="1">Вставить ссылку</button><button class="btn alt" data-a="0">Начать новую игру</button>');
+  dlgQ=i=>{if(i){pasteUI(q);return}try{localStorage.setItem(KEY+'-ask',1)}catch{}close();begin()}};q()}};
 const rescue=async id=>{try{const r=await NET.rpc('gm_load',{p_id:id});if(r?.save&&!stale&&!S.done&&!S.cap&&S.sc<2)adopt(r.save,r.rev,id)}catch{}};
 const byLink=async()=>{let old;try{old=localStorage.getItem(IDK);if(!lost)localStorage.setItem(IDK,S.net.id)}catch{}
  if(lost&&/^[0-9a-f-]{36}$/.test(old||'')&&!/#me=/.test(location.hash)){lost=false;hunt=1;await rescue(old);hunt=0;if(stale)return}
  try{localStorage.setItem(IDK,S.net.id)}catch{}
- const m=/#me=([0-9a-f-]{36})$/.exec(location.hash);if(!m)return;history.replaceState(null,'',location.pathname+location.search);if(m[1]==S.net.id)return;
- const no=t=>{plain(`<h2>Не получилось</h2><p>${t}</p><button class="btn mid" data-a="0">Понятно</button>`);dlgQ=()=>{close();story()}};
+ const m=/#me=([0-9a-f-]{36})$/.exec(location.hash);if(!m){await find();return}history.replaceState(null,'',location.pathname+location.search);if(m[1]==S.net.id)return;
+ const no=t=>{plain(`<h2>Не получилось</h2><p>${t}</p><button class="btn mid" data-a="0">Понятно</button>`);dlgQ=()=>{close();begin()}};
  let r;try{r=await NET.rpc('gm_load',{p_id:m[1]})}catch{no('Нет связи с сервером. Проверь интернет и открой ссылку ещё раз.');return}
  if(!r?.save){no('По этой ссылке нет сохранённой игры.');return}
  const go1=()=>adopt(r.save,r.rev,m[1])||no('Сохранение повреждено.');
  if(!S.done&&!S.cap&&S.own.length<4&&!S.room.length&&S.coins<99){go1();return}
- plain('<h2>Открыть игру по ссылке?</h2><p>Игра, которая сейчас в этом браузере, заменится на ту, что по ссылке.</p><button class="btn" data-a="1">Открыть по ссылке</button><button class="btn alt" data-a="0">Оставить эту</button>');dlgQ=i=>{close();if(i)go1();else story()}};
+ plain('<h2>Открыть игру по ссылке?</h2><p>Игра, которая сейчас в этом браузере, заменится на ту, что по ссылке.</p><button class="btn" data-a="1">Открыть по ссылке</button><button class="btn alt" data-a="0">Оставить эту</button>');dlgQ=i=>{close();if(i)go1();else begin()}};
 setInterval(()=>{if(nx-Date.now()>6e5)nx=sentAt=0;sync()},2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&nx-Date.now()<2e4)nx=0});
 addEventListener('hashchange',()=>{if(S&&!stale)byLink()});
 // ---------- ввод ----------
@@ -330,7 +358,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if(D.x){const{k,x}=D,w=WEAR[k].find(y=>y[0]==x);if(w[2]&&!S.own.includes(id(k,x))&&!(trying?.k==k&&trying.x==x)){trying={k,x};beep(520,.08)}else{trying=null;if(w[2]&&!S.own.includes(id(k,x))){if(S.coins<w[2]){toast('Не хватает: '+coins(w[2]-S.coins));beep(150);return}S.coins-=w[2];S.own.push(id(k,x));chord([523,784])}S.wear[k]=x;save()}const y=$('#vw').scrollTop;draw();$('#vw').scrollTop=y;$(`.w[data-k=${k}][data-x=${x}]`)?.focus({preventScroll:true})}});
 // ---------- запуск ----------
 const start=d=>{try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.v>2){stale=1;plain('<h2>Нужно обновление</h2><p>Твоя игра сохранена в более новой версии. Обнови страницу, и она откроется. Прогресс цел.</p><button class="btn mid" data-a="0">Обновить</button>');dlgQ=()=>location.reload();return}}catch{}
- S=d?.S;for(const k of[KEY,KEY+'-b'])if(!valid(S))try{S=JSON.parse(localStorage.getItem(k))}catch{}lost=!valid(S);S=lost?fresh():upgrade(S);if(S.sw){S.ch=S.sw;delete S.sw}try{localStorage.setItem(KEY+'-b',JSON.stringify(S))}catch{}if(S.late&&C0()){delete S.late;S.done=S.next=0;S.ords=[];S.note=2}replay=S.rp&&S.tut!=99?1:0;daily();evEnd();fill();save();go('vb');music();if(S.note==2){delete S.note;save();plain('<h2>Новая глава!</h2><p>История продолжается. Стол, монеты, наряды и отношения остались с тобой.</p><button class="btn mid" data-a="0">Читать дальше</button>');dlgQ=()=>{close();story()}}else if(S.note){delete S.note;save();plain('<h2>Новая история</h2><p>Сюжет переписан: тайна, улики, любовные линии и три главы. Он начнётся с первой сцены. Стол, монеты, наряды и мастерская остались с тобой.</p><button class="btn mid" data-a="0">Начать</button>');dlgQ=()=>{close();story()}}else story();nudge();byLink()};
+ S=d?.S;for(const k of[KEY,KEY+'-b'])if(!valid(S))try{S=JSON.parse(localStorage.getItem(k))}catch{}lost=!valid(S);S=lost?fresh():upgrade(S);if(S.sw){S.ch=S.sw;delete S.sw}try{localStorage.setItem(KEY+'-b',JSON.stringify(S))}catch{}if(S.late&&C0()){delete S.late;S.done=S.next=0;S.ords=[];S.note=2}replay=S.rp&&S.tut!=99?1:0;daily();evEnd();fill();save();go('vb');music();if(S.note==2){delete S.note;save();plain('<h2>Новая глава!</h2><p>История продолжается. Стол, монеты, наряды и отношения остались с тобой.</p><button class="btn mid" data-a="0">Читать дальше</button>');dlgQ=()=>{close();begin()}}else if(S.note==3){delete S.note;save();plain('<h2>Игра началась заново</h2><p>Автор перезапустил игру. Стол, монеты и история начинаются с первой сцены. Приятной игры!</p><button class="btn mid" data-a="0">Начать</button>');dlgQ=()=>{close();begin()}}else if(S.note){delete S.note;save();plain('<h2>Новая история</h2><p>Сюжет переписан: тайна, улики, любовные линии и три главы. Он начнётся с первой сцены. Стол, монеты, наряды и мастерская остались с тобой.</p><button class="btn mid" data-a="0">Начать</button>');dlgQ=()=>{close();begin()}}else begin();nudge();byLink()};
 $('#top').insertAdjacentHTML('afterbegin',HEADER);$('#day').innerHTML=ICON.gift;
 $('#hand').innerHTML=HAND;
 const ro=new ResizeObserver(fit);ro.observe($('#bw'));addEventListener('resize',()=>S&&tutor());for(const x of['vr','vw','vs'])$('#'+x).addEventListener('scroll',()=>S&&tutor(1),{passive:true});

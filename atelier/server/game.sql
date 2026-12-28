@@ -12,6 +12,12 @@ create table if not exists gm_config (
 );
 insert into gm_config default values on conflict do nothing;
 
+-- epoch: номер общего начала. Когда он растёт, игра у всех начинается заново
+alter table gm_config add column if not exists epoch int not null default 0;
+
+-- Удалённые игроки: их игра начнётся заново под новым номером, а старый номер в список не вернётся
+create table if not exists gm_gone (id uuid primary key, at timestamptz not null default now());
+
 create table if not exists gm_players (
   id uuid primary key,
   name text not null default '' check (char_length(name) <= 24),
@@ -74,7 +80,8 @@ alter table gm_tokens enable row level security;
 alter table gm_fails enable row level security;
 alter table gm_events enable row level security;
 alter table gm_backups enable row level security;
-revoke all on gm_config, gm_players, gm_cmds, gm_events, gm_backups, gm_pass, gm_tokens, gm_fails from public, anon, authenticated;
+alter table gm_gone enable row level security;
+revoke all on gm_config, gm_players, gm_cmds, gm_events, gm_backups, gm_gone, gm_pass, gm_tokens, gm_fails from public, anon, authenticated;
 revoke all on sequence gm_cmds_id_seq, gm_events_id_seq from public, anon, authenticated;
 
 -- ---------- Служебные функции ----------
@@ -140,6 +147,7 @@ declare
 begin
   select * into c from gm_config;
   if p_id is null then return jsonb_build_object('sec', c.sec, 'cap', c.cap, 'cmds', '[]'::jsonb); end if;
+  if exists (select 1 from gm_gone where id = p_id) then return jsonb_build_object('gone', true, 'sec', c.sec, 'cap', c.cap, 'cmds', '[]'::jsonb); end if;
   select * into pl from gm_players where id = p_id for update;
   if pl.id is null then
     select coalesce(max(id), 0) into top from gm_cmds;
@@ -155,6 +163,8 @@ begin
     return jsonb_build_object('newer', pl.save, 'rev', pl.rev);
   end if;
   ok := coalesce(jsonb_typeof(p_save) = 'object' and octet_length(p_save::text) <= 24000, false);
+  -- Сохранение из времён до общего сброса не принимаем: эта игра сейчас начнётся заново
+  if ok and coalesce(gm_int(p_save -> 'net', 'ep', 0, 1000000), case when p_save -> 'net' ->> 'ep' = 'new' then c.epoch else 0 end) < c.epoch then ok := false; end if;
   if ok and pl.save is not null and (gm_far(p_save) < gm_far(pl.save)
     or not exists (select 1 from gm_backups where player = p_id and at > now() - interval '20 hours')) then
     insert into gm_backups(player, save) values (p_id, pl.save) on conflict do nothing;
@@ -166,7 +176,7 @@ begin
     save = case when ok then p_save else save end, saved_at = case when ok then now() else saved_at end,
     rev = rev + ok::int, dev = case when ok then left(p_dev, 40) else dev end
   where id = p_id returning * into pl;
-  return jsonb_build_object('sec', coalesce(pl.sec, c.sec), 'cap', coalesce(pl.cap, c.cap), 'cursor', cur, 'rev', pl.rev, 'saved', ok, 'events', gm_live(),
+  return jsonb_build_object('sec', coalesce(pl.sec, c.sec), 'cap', coalesce(pl.cap, c.cap), 'cursor', cur, 'rev', pl.rev, 'saved', ok, 'epoch', c.epoch, 'events', gm_live(),
     'cmds', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'op', q.op) order by q.id)
       from (select id, op from gm_cmds where id > cur and (player = p_id or player is null) order by id limit 50) q), '[]'::jsonb));
 end $$;
@@ -276,9 +286,41 @@ begin
   if b is null then return jsonb_build_object('error', 'nobackup'); end if;
   if pl.save is not null then insert into gm_backups(player, save) values (p_player, pl.save) on conflict do nothing; end if;
   -- net.n: счётчик, по которому игра понимает, что это решение, а не просто старая копия
-  b := b || jsonb_build_object('net', coalesce(b -> 'net', '{}'::jsonb) || jsonb_build_object('n', greatest(coalesce(gm_int(b -> 'net', 'n', 0, 1000000), 0), coalesce(gm_int(pl.save -> 'net', 'n', 0, 1000000), 0)) + 1));
+  b := b || jsonb_build_object('net', coalesce(b -> 'net', '{}'::jsonb) || jsonb_build_object('n', greatest(coalesce(gm_int(b -> 'net', 'n', 0, 1000000), 0), coalesce(gm_int(pl.save -> 'net', 'n', 0, 1000000), 0)) + 1,
+    'ep', (select epoch from gm_config)));
   update gm_players set save = b, rev = rev + 1, dev = 'admin', saved_at = now() where id = p_player;
   return jsonb_build_object('ok', true);
+end $$;
+
+-- Удалить игрока вместе с сохранением и копиями
+create or replace function gm_admin_delete(p_token text, p_player uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  if not exists (select 1 from gm_players where id = p_player) then return jsonb_build_object('error', 'noplayer'); end if;
+  insert into gm_gone(id) values (p_player) on conflict do nothing;
+  delete from gm_players where id = p_player;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Начать игру заново у всех. Прежние сохранения остаются в копиях, имена и личные настройки энергии не меняются
+create or replace function gm_reset_all() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  insert into gm_backups(player, save) select id, save from gm_players where save is not null on conflict do nothing;
+  update gm_config set epoch = epoch + 1 where one;
+  delete from gm_cmds where true;
+  update gm_players set save = null, saved_at = null, state = '{}'::jsonb where true;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function gm_admin_reset(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not gm_ok(p_token) then return jsonb_build_object('error', 'forbidden'); end if;
+  return jsonb_build_object('ok', true, 'n', gm_reset_all());
 end $$;
 
 -- Создать событие. p: {title, txt, kind, act, n, coins, e, wait: дней до начала, days: сколько дней идёт}
@@ -308,8 +350,8 @@ begin
 end $$;
 
 -- ---------- Права ----------
-revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_live(), gm_far(jsonb), gm_int(jsonb, text, int, int) from public, anon, authenticated;
-revoke all on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz) from public;
-grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz) to anon, authenticated;
+revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_live(), gm_reset_all(), gm_far(jsonb), gm_int(jsonb, text, int, int) from public, anon, authenticated;
+revoke all on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text) from public;
+grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text) to anon, authenticated;
 notify pgrst, 'reload schema';
 select 'Готово. Теперь задайте пароль: select gm_set_password(''...'');' as result;

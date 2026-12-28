@@ -17,7 +17,7 @@ await Promise.all(fs.readdirSync(dir).filter(f=>f.endsWith('.json')).map(async f
  for(const i in s.side||{}){if(n.side[i]!=s.side[i])no(f,'отступление',i);if(i[0]!='-'&&!ids.includes(i))no('удалён id отступления',i)}
  if(s.plot==3&&(n.cap!=s.cap||n.sc!=s.sc||!s.late&&n.done!=s.done))no(f,'место в истории',[s.cap,s.sc,s.done],[n.cap,n.sc,n.done]);
  const T=l=>l.b.filter(o=>o?.c||o?.g).length;if(T(n)<T(s))no(f,'вещи на столе',T(s),T(n));
- for(let i=0;i<400&&await p.locator('#dlg').isVisible();i++){await p.locator('#box .btn:not(:disabled)').last().click();if(/Выйти к зрителям/.test(await p.locator('#box').innerText().catch(()=>'')))break}
+ for(let i=0;i<400&&await p.locator('#dlg').isVisible();i++){if(/Как тебя зовут/.test(await p.locator('#box').innerText()))await p.fill('#nm','Тест');await p.locator('#box .btn:not(:disabled)').last().click();if(/Выйти к зрителям/.test(await p.locator('#box').innerText().catch(()=>'')))break}
  for(const v of['vr','vw','vs','vb'])await p.evaluate(v=>document.querySelector(`[data-v=${v}]`).click(),v);
  if(errs.length)no(f,errs);else console.log('ok',f);await x.close()}));
 await b.close();console.log(bad?'Ошибок: '+bad:'Все сохранения открываются, прогресс на месте');process.exit(bad?1:0)})();

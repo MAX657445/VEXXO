@@ -336,9 +336,11 @@ $('#hand').innerHTML=HAND;
 const ro=new ResizeObserver(fit);ro.observe($('#bw'));addEventListener('resize',()=>S&&tutor());for(const x of['vr','vw','vs'])$('#'+x).addEventListener('scroll',()=>S&&tutor(1),{passive:true});
 // Вышла новая версия: сохраняемся и перезагружаемся в спокойный момент, не чаще одного раза на версию
 let fresh_=0,vAt=0;const VER=document.documentElement.dataset.v;
-const look=async()=>{if(document.hidden||Date.now()<vAt||location.protocol=='file:')return;vAt=Date.now()+6e5;try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(v&&v!=VER&&sessionStorage.getItem(KEY+'-v')!=v)fresh_=v}catch{}};
+const look=async()=>{if(document.hidden||Date.now()<vAt||location.protocol=='file:')return;vAt=Date.now()+3e4;try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(!v||v==VER||sessionStorage.getItem(KEY+'-v')==v)return;
+ // Сайт ещё может отдавать старую страницу: перезагружаемся, только когда новая уже на месте
+ if((await(await fetch(location.href.split('#')[0],{cache:'reload'})).text()).includes(`data-v="${v}"`))fresh_=v}catch{}};
 let calmAt=Date.now();addEventListener('pointerdown',()=>calmAt=Date.now(),{passive:true});addEventListener('keydown',()=>calmAt=Date.now());
-setInterval(()=>{look();if(!fresh_||!S||stale||dr||!$('#dlg').hidden||document.hidden||Date.now()-calmAt<8e3)return;try{sessionStorage.setItem(KEY+'-v',fresh_)}catch{return}save();stale=1;location.reload()},4e3);
+setInterval(()=>{look();if(!fresh_||!S||stale||dr||!$('#dlg').hidden||document.hidden||Date.now()-calmAt<2e3)return;try{sessionStorage.setItem(KEY+'-v',fresh_)}catch{return}save();stale=1;location.reload()},1e3);
 const hot=self.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
 setInterval(()=>S&&hud(),1000);
 // Закрыли или свернули игру: записываем всё. Если играли в другой вкладке, берём прогресс оттуда

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Выпуск новой версии: python3 atelier/dev/release.py
 Проверяет совместимость со старыми сохранениями и ставит новый номер версии в index.html, admin.html и version.json.
-После этого файлы нужно закоммитить и отправить в main: открытые игры обновятся сами в течение 10 минут."""
+После этого файлы нужно закоммитить и отправить в main: открытые игры обновятся сами примерно за минуту после публикации."""
 import json,re,subprocess,sys,time
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent

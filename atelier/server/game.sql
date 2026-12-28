@@ -293,6 +293,109 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('votes', coalesce((select votes from gm_looks where player = p_id and day = p_day), 0));
 $$;
 
+-- ---------- Гранд-показ месяца ----------
+-- Три выхода игрока на месяц (месяц по UTC, хранится первым числом). looks: массив из трёх нарядов, пустой выход это null.
+-- k: номер показа для других игроков, сам игрок по нему не виден. votes: сколько голосов получили все его выходы
+create table if not exists gm_galas (
+  player uuid not null references gm_players(id) on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  k bigint generated always as identity unique,
+  looks jsonb not null,
+  votes int not null default 0,
+  primary key (player, month)
+);
+create index if not exists gm_galas_month on gm_galas (month);
+
+-- Кто и как голосовал в этом месяце. n: голоса за день day, seen: выходы, за которые голос уже отдан (k * 3 + номер выхода 0..2)
+create table if not exists gm_gala_votes (
+  player uuid not null references gm_players(id) on delete cascade,
+  month date not null,
+  day date not null,
+  n int not null default 0,
+  seen bigint[] not null default '{}',
+  primary key (player, month)
+);
+create index if not exists gm_gala_votes_month on gm_gala_votes (month);
+
+-- Прямого доступа к таблицам нет: только через функции ниже
+alter table gm_galas enable row level security;
+alter table gm_gala_votes enable row level security;
+revoke all on gm_galas, gm_gala_votes from public, anon, authenticated;
+revoke all on sequence gm_galas_k_seq from public, anon, authenticated;
+
+-- Первое число нынешнего месяца по UTC
+create or replace function gm_gala_month() returns date
+language sql stable set search_path = public as $$
+  select date_trunc('month', now() at time zone 'utc')::date;
+$$;
+
+-- Ровно три выхода: каждый либо null, либо наряд, который принял бы «Образ дня». Хотя бы один не пустой
+create or replace function gm_gala_ok(p jsonb) returns boolean
+language plpgsql immutable set search_path = public as $$
+begin
+  if coalesce(jsonb_typeof(p), '') <> 'array' then return false; end if;
+  -- Общий текст не строим: огромное число в jsonb маленькое, а в тексте нет. Размер каждого наряда проверяет gm_look_ok
+  if jsonb_array_length(p) <> 3 or pg_column_size(p) > 2000 or p = '[null, null, null]'::jsonb then return false; end if;
+  return not exists (select 1 from jsonb_array_elements(p) q where jsonb_typeof(q.value) <> 'null' and not gm_look_ok(q.value));
+end $$;
+
+-- Поставить выходы на этот месяц. До конца месяца их можно менять, номер и голоса остаются
+create or replace function gm_gala_put(p_id uuid, p_looks jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m date := gm_gala_month();
+begin
+  if not gm_gala_ok(p_looks) then return jsonb_build_object('ok', false, 'error', 'look'); end if;
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  update gm_galas set looks = p_looks where player = p_id and month = m;
+  if not found then
+    insert into gm_galas(player, month, looks) values (p_id, m, p_looks) on conflict (player, month) do update set looks = excluded.looks;
+    -- Старое убираем понемногу: храним три прошлых месяца. Строки, занятые другим запросом, пропускаем
+    delete from gm_galas where k in (select k from gm_galas where month < m - interval '3 months' order by month limit 200 for update skip locked);
+    delete from gm_gala_votes where (player, month) in (select player, month from gm_gala_votes where month < m - interval '3 months' order by month limit 200 for update skip locked);
+  end if;
+  return jsonb_build_object('ok', true, 'month', m);
+end $$;
+
+-- До 12 случайных выходов месяца: без своих и без тех, за которые игрок уже голосовал. i: номер выхода 0..2. Ни имён, ни номеров игроков здесь нет
+create or replace function gm_gala_list(p_id uuid) returns jsonb
+language sql volatile security definer set search_path = public as $$
+  select jsonb_build_object('month', gm_gala_month(), 'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k, 'i', q.i, 'look', q.look))
+    from (select g.k, (l.n - 1)::int as i, l.look
+      from (select k, looks from gm_galas where month = gm_gala_month() and player <> p_id
+          and exists (select 1 from gm_players where id = p_id) and not exists (select 1 from gm_gone where id = p_id)
+          order by random() limit 60) g, jsonb_array_elements(g.looks) with ordinality l(look, n)
+      where jsonb_typeof(l.look) = 'object'
+        and g.k * 3 + l.n - 1 <> all (coalesce((select seen from gm_gala_votes where player = p_id and month = gm_gala_month()), '{}'))
+      order by random() limit 12) q), '[]'::jsonb));
+$$;
+
+-- Голос за выход p_i (0..2) показа p_win: этого месяца, чужой, один раз за месяц и не больше 5 за день
+create or replace function gm_gala_vote(p_id uuid, p_win bigint, p_i int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m date := gm_gala_month(); d date := (now() at time zone 'utc')::date; g gm_galas; x bigint;
+begin
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  -- Порядок замков у всех один: сначала показ, потом счёт голосов
+  select * into g from gm_galas where k = p_win and month = m for update;
+  if g.k is null or p_i is null or p_i not between 0 and 2 or jsonb_typeof(g.looks -> p_i) is distinct from 'object' then return jsonb_build_object('ok', false, 'error', 'nolook'); end if;
+  if g.player = p_id then return jsonb_build_object('ok', false, 'error', 'own'); end if;
+  x := g.k * 3 + p_i;
+  insert into gm_gala_votes as v (player, month, day, n, seen) values (p_id, m, d, 1, array[x])
+    on conflict (player, month) do update set n = case when v.day = d then v.n + 1 else 1 end, day = d, seen = v.seen || x
+    where (v.day <> d or v.n < 5) and x <> all (v.seen);
+  if not found then
+    return jsonb_build_object('ok', false, 'error', case when exists (select 1 from gm_gala_votes where player = p_id and month = m and x = any (seen)) then 'again' else 'limit' end);
+  end if;
+  update gm_galas set votes = votes + 1 where k = g.k;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Сколько голосов других игроков получил свой показ за месяц. Подходит любое число этого месяца
+create or replace function gm_gala_mine(p_id uuid, p_month date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('votes', coalesce((select votes from gm_galas where player = p_id and month = p_month - (extract(day from p_month)::int - 1)), 0));
+$$;
+
 -- ---------- Для админ-панели ----------
 -- Неверные попытки считаются: после 10 за 10 минут вход закрывается. Ошибка возвращается значением, чтобы попытка записалась
 alter table gm_fails add column if not exists ip text not null default '';
@@ -410,7 +513,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- Начать игру заново у всех. Прежние сохранения остаются в копиях, имена и личные настройки энергии не меняются. Наряды конкурса и голоса убираются
+-- Начать игру заново у всех. Прежние сохранения остаются в копиях, имена и личные настройки энергии не меняются. Наряды конкурсов и голоса убираются
 create or replace function gm_reset_all() returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
@@ -424,6 +527,8 @@ begin
   get diagnostics n = row_count;
   delete from gm_look_votes where true;
   delete from gm_looks where true;
+  delete from gm_gala_votes where true;
+  delete from gm_galas where true;
   return n;
 end $$;
 
@@ -465,5 +570,8 @@ end $$;
 revoke all on function gm_hash(text, text), gm_set_password(text), gm_ok(text), gm_live(), gm_reset_all(), gm_far(jsonb), gm_int(jsonb, text, int, int), gm_look_ok(jsonb), gm_look_in(uuid) from public, anon, authenticated;
 revoke all on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text), gm_look_put(uuid, jsonb), gm_look_list(uuid), gm_look_vote(uuid, bigint), gm_look_mine(uuid, date) from public;
 grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), gm_load(uuid), gm_login(text), gm_logout(text), gm_admin_load(text), gm_admin_config(text, int, int), gm_admin_player(text, uuid, int, int), gm_admin_send(text, uuid, jsonb), gm_admin_event(text, jsonb), gm_admin_event_stop(text, bigint), gm_admin_backups(text, uuid), gm_admin_restore(text, uuid, timestamptz), gm_admin_delete(text, uuid), gm_admin_reset(text), gm_look_put(uuid, jsonb), gm_look_list(uuid), gm_look_vote(uuid, bigint), gm_look_mine(uuid, date) to anon, authenticated;
+revoke all on function gm_gala_month(), gm_gala_ok(jsonb) from public, anon, authenticated;
+revoke all on function gm_gala_put(uuid, jsonb), gm_gala_list(uuid), gm_gala_vote(uuid, bigint, int), gm_gala_mine(uuid, date) from public;
+grant execute on function gm_gala_put(uuid, jsonb), gm_gala_list(uuid), gm_gala_vote(uuid, bigint, int), gm_gala_mine(uuid, date) to anon, authenticated;
 notify pgrst, 'reload schema';
 select 'Готово. Теперь задайте пароль: select gm_set_password(''...'');' as result;

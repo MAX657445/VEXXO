@@ -76,7 +76,7 @@ const move=(a,b)=>{const f=a!=b&&open();if(!f)return;const A=f.b[a],B=f.b[b];if(
  if(!same(A,B)){f.b[a]=B;f.b[b]=A;api.save();draw();return}
  const l=A+1,first=l>2&&f.h<l;f.b[a]=0;f.b[b]=l;f.h=Math.max(f.h,l);
  const x=b%W,y=b/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,j=Y*W+X;if(X>=0&&X<W&&Y>=0&&Y<H&&f.b[j]>10){f.b[j]-=10;f.h=Math.max(f.h,f.b[j])}}
- api.save();draw();pop(b);sparks(b);
+ api.save();draw();pop(b);sparks(b);api.tell?.('fair',{l});
  if(!first){api.beep(380+A*90);return}
  if(l<TOP){api.chord([523,659,784]);api.toast('Новинка: '+name(f,l).toLowerCase()+'. Забери награду!')}
  else{api.chord([392,523,659,784,1047]);api.toast('Главный приз собран!');setTimeout(()=>{if(root?.offsetParent&&document.getElementById('dlg')?.hidden&&F()&&ready(F(),TOP))grand()},700)}};

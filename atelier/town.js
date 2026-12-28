@@ -64,6 +64,8 @@ const seaOf=d=>Math.max(0,Math.floor((d-D0)/LEN));
 // переносим отметки на сегодня, а день hi считаем уже отыгранным
 const D=()=>{const t=T(),n=Math.floor(Date.now()/DAY);if(n>=t.m)t.m=n;else if(t.m-n>7){t.hi=Math.max(t.hi,t.m);t.m=n;for(const o of[t.lk,t.df,t.vt])if(o&&o.d>n)o.d=n;t.sh=Math.min(t.sh,n);t.bs[0]=Math.min(t.bs[0],n);if(t.sn!=null)t.sn=Math.min(t.sn,seaOf(n))}return t.m};
 const L=()=>{const t=T(),a=String(api.today()).split('-').map(Number),n=Date.UTC(a[0],a[1]-1,a[2])/DAY||Math.floor(Date.now()/DAY);if(t.gd-n>7){t.gh=Math.max(t.gh,t.gd);t.gd=n}return n};
+// Модули второй части: свой файл, свой экран под общей шапкой, свои плитка и точка
+const MODS=[],safeRun=(m,f,...a)=>{try{return m[f]?.(...a)}catch(e){console.error(m.id,f,e)}},tell=(ev,x)=>{for(const m of MODS)safeRun(m,'on',ev,x)};
 const lvl=()=>api.lvl??api.S.lvl??1,open=k=>lvl()>=LV[k];
 // ---------- наборы вещей ----------
 // Платье главы в гардеробе зовётся own1, own2, own3, а шаги лежат в S.mk. В образе шаги едут рядом, в own, чтобы наряд не менялся задним числом
@@ -90,14 +92,14 @@ const points=(d,w,pv,v)=>2*api.score(theme(d).k,w)+(seed(d*53+hash(api.S.net?.id
 // ---------- награды ----------
 const has=(k,x)=>arr(api.S.own).includes(k+x);
 const split=r=>{const{w,...q}=r;if(w&&has(...w))q.c=(q.c||0)+100;return[q,w&&!has(...w)?w:null]};
-const any=q=>q.c||q.e||q.x||q.st||q.g?.length;
+const any=q=>q.c||q.e||q.x||q.st||q.k||q.g?.length;
 const crop=(s,b)=>s.replace(/viewBox="[^"]*"/,`viewBox="${b}"`),BOX={dress:'20 160 260 440',hair:'72 40 156 170',hat:'62 6 176 176',neck:'96 150 108 108',shoe:'100 530 120 100'};
 const wearPic=(k,x,w={})=>crop(api.doll({...w,[k]:x}),BOX[k]);
 const wname=w=>known(...w)?piece(...w)[1]:w[0]=='hat'?'шляпа':'украшение';
 const rText=r=>{const[q,w]=split(r);return[any(q)&&api.rtext(q),w&&wname(w)+' в гардероб'].filter(Boolean).join(', ')};
 const rIcons=r=>{const[q,w]=split(r);return`<span class="tw-ri" aria-hidden="true">${any(q)?api.ricons(q):''}${w?`<i class="tw-rw">${wearPic(...w,w[0]=='neck'?{hair:'knot'}:{})}</i>`:''}</span>`};
 const pay=r=>{const t=rText(r),[q,w]=split(r);if(w){if(!Array.isArray(api.S.own))api.S.own=[];api.S.own.push(w.join(''))}if(any(q))api.reward(q);return t};
-const sum=a=>{const o={};for(const r of a){for(const k of['c','e','st'])if(r[k])o[k]=(o[k]||0)+r[k];if(r.g)o.g=[...(o.g||[]),...r.g];if(r.w)o.w=r.w}return o};
+const sum=a=>{const o={};for(const r of a){for(const k of['c','e','x','st','k'])if(r[k])o[k]=(o[k]||0)+r[k];if(r.g)o.g=[...(o.g||[]),...r.g];if(r.w)o.w=r.w}return o};
 const win=()=>api.chord([523,659,784,1047]);
 const got=t=>{win();api.toast('Получено: '+t);api.done();render()};
 // ---------- сезон ----------
@@ -115,6 +117,7 @@ const give1=()=>{const t=T(),miss=[];for(let i=0;i<36;i++)if(t.al[i]=='0')miss.p
 const sticker=(n=1)=>{let c=0;for(let i=num(n,0,0,20);i--;)if(!give1())c+=15;if(c){api.reward({c});setTimeout(()=>api.toast(`Альбом собран. Вместо наклейки ${api.coins(c)}`),900)}api.save();pump()};
 const setN=i=>[...T().al.slice(i*6,i*6+6)].filter(x=>x=='1').length;
 const setOk=i=>setN(i)==6&&!(T().ag>>i&1),albOk=()=>full()&&!(T().ag&64),swapOk=()=>T().dp>=5&&!full();
+const modPic=k=>{for(const a of[typeof PARK=='object'&&PARK,typeof PETS=='object'&&PETS])if(a)try{const s=a.svg('tiles.'+k);if(s?.includes?.('<svg'))return s}catch{}return''};
 const more=(k,i)=>{try{const s=api.MORE.svg(k,i);if(s.includes('<svg'))return s}catch{}return''};
 const art=(s,i)=>{const a=SETS[s][1][i][0];return s==0?api.face(a,'happy','face'):s==1?api.back(a):s==2?api.doll(a):s==3?api.item(...a):more(...a)};
 const BACK=()=>more('sticker')||'<svg viewBox="0 0 96 96"><path d="M48 14l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="#ffd25e"/></svg>';
@@ -149,14 +152,14 @@ const votes=()=>{const t=T(),d=D();if(t.vt.d!=d)t.vt={d,r:d==t.hi?3:0,i:0};retur
 const pair=()=>{const v=votes(),n=v.r*5+v.i,key=v.d+':'+n;if(!pairs[key]){const r=seed(v.d*211+n*17+5),k=theme(v.d).k,nm=mix(FOLK,r),a=[0,1].map(i=>({n:nm[i],w:dress(r,k,.2+.6*r())}));if(enc(a[0].w)==enc(a[1].w))a[1].w.dress=shop('dress').find(x=>x[0]!=a[0].w.dress)[0];
   const x=v.d==utc()&&listD==v.d&&real.shift();if(x)a[Math.random()*2|0]={n:'Гость ателье',w:x.w,k:x.k};pairs={[key]:a}}return pairs[key]};
 let voteAt=0;const vote=i=>{const v=votes(),now=Date.now();if(v.r>2||now-voteAt<500&&now>=voteAt)return;voteAt=now;const a=pair()[i];if(a.k)rpc('gm_look_vote',{p_id:api.S.net?.id,p_win:a.k}).catch(()=>{});
- let r;if(++v.i>4){v.i=0;v.r++;pts(5);r=pay({e:6})}else api.beep(520);
+ let r;if(++v.i>4){v.i=0;v.r++;pts(5);r=pay({e:6});tell('vote')}else api.beep(520);
  body?.querySelector(`[data-tw="vote:${i}"]`)?.classList.add('win');pickd=1;setTimeout(()=>{pickd=0;render()},calm()?0:420);if(r){win();api.toast(`Спасибо за голоса: +${r.replace(/^\+/,'')}`);api.done()}else api.save()};
 let pickd=0;const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const draft=()=>{const t=T(),d=D();return tidy(dec(t.df?.d==d?t.df.w:t.lk?.d==d?t.lk.w:enc(mine())))};
 const canWear=(k,x)=>known(k,x)&&(!piece(k,x)[2]||api.own(k,x)||loan(D())[k]==x);
 // Вещи прошлой витрины и чужой гардероб в черновик не проходят
 const tidy=w=>{for(const k of SLOTK)if(!canWear(k,w[k]))w[k]=api.WEAR[k][0][0];return sew(w)};
-const put=()=>{const t=T(),d=D(),w=enc(draft()),first=t.lk?.d!=d;if(waiting()||t.lk?.w==w)return;t.lk={d,w,s:0};t.df=null;if(first)pts(10);win();api.toast(first?'Образ на конкурсе. Итоги завтра':'Образ обновлён');sendAt=0;send();api.done();render()};
+const put=()=>{const t=T(),d=D(),w=enc(draft()),first=t.lk?.d!=d;if(waiting()||t.lk?.w==w)return;t.lk={d,w,s:0};t.df=null;if(first){pts(10);tell('put')}win();api.toast(first?'Образ на конкурсе. Итоги завтра':'Образ обновлён');sendAt=0;send();api.done();render()};
 // ---------- мои образы ----------
 const addLook=(kind,d,w,a,b)=>{const t=T(),x=`${d.toString(36)}-${kind}-${num(a,0,0,99)}-${num(b,0,0,9)}-`,e=enc(w);if(t.bk.some(y=>y.startsWith(x)&&y.endsWith('-'+e)))return;t.bk.unshift(x+'0-'+e);t.bk=t.bk.slice(0,24)};
 const look=(wear,{c=0,n=1}={})=>{if(!obj(wear))return;const w={};for(const k of SLOTK)w[k]=known(k,wear?.[k])?wear[k]:api.WEAR[k][0][0];if(okOwn(wear?.own)&&OWN1.test(w.dress))w.own=wear.own;addLook('s',D(),w,num(c,0,0,9)+1,num(n,1,1,3))};
@@ -180,19 +183,22 @@ let saving=0;const savePic=async q=>{if(saving)return;saving=1;let ok=0;try{cons
  catch{api.toast('Не получилось сохранить картинку. Попробуй ещё раз')}saving=0;if(!ok)return;
  const t=T(),d=D(),i=t.bk.findIndex(e=>e==q.e);if(t.bs[0]!=d)t.bs=[d,d==t.hi?2:0];if(i>=0&&!q.s&&t.bs[1]<2){t.bs[1]++;t.bk[i]=q.e.replace(/^([^-]*-[^-]*-[^-]*-[^-]*-)0/,'$11');if(cur==q.e)cur=t.bk[i];got(pay({e:10}))}else api.toast('Картинка сохранена')};
 // ---------- экраны ----------
-let root=null,body=null,view='hub',slot='dress',set=0,cur='',shown=6,seenV='',seenK='';
-const nav=(v,x)=>{view=v;if(v=='book'&&x!=1)shown=6;if(v=='look'||v=='vote'||v=='res'){send();load();settle()}if(v=='album'&&x!=1){const i=SETS.findIndex((_,i)=>setOk(i));if(i>=0)set=i}render();root?.querySelector('.tw-back')?.focus({preventScroll:true})};
+let hubY=0,hubT='',modOn=null,root=null,body=null,view='hub',slot='dress',set=0,cur='',shown=6,seenV='',seenK='';
+const nav=(v,x)=>{if(view=='hub'&&v!='hub'&&body){hubY=body.scrollTop;hubT=v}view=v;if(v=='book'&&x!=1)shown=6;if(v=='look'||v=='vote'||v=='res'){send();load();settle()}if(v=='album'&&x!=1){const i=SETS.findIndex((_,i)=>setOk(i));if(i>=0)set=i}render();(v=='hub'?body?.querySelector(`[data-tw="go:${hubT}"]`)||body?.querySelector('[data-tw]'):root?.querySelector('.tw-back'))?.focus({preventScroll:true})};
 const left=()=>{const h=((D()+1)*DAY-Date.now())/36e5;return h>=48?`${Math.floor(h/24)} дн.`:h>=1?`${Math.floor(h)} ч`:'меньше часа'};
-const tile=(k,name,st,dot)=>{const off=!open(k),t=off?`Откроется с ${LV[k]} уровня`:st;return`<button class="tw-t${off?' off':''}${dot&&!off?' dot':''}" data-tw="${off?'lock:'+k:'go:'+k}" aria-label="${name}. ${api.esc(t)}${dot&&!off?'. Есть что забрать или сделать':''}"><span class="tw-ti">${more('tiles.'+k)}</span><b>${name}</b><small>${api.esc(t)}</small></button>`};
+const tile=(k,name,st,dot)=>{const off=!open(k),t=off?`Откроется с ${LV[k]} уровня`:st;return`<button class="tw-t${off?' off':''}${dot&&!off?' dot':''}" data-tw="${off?'lock:'+k:'go:'+k}" aria-label="${name}. ${api.esc(t)}${dot&&!off?'. Есть что забрать или сделать':''}"><span class="tw-ti">${more('tiles.'+k)||modPic(k)}</span><b>${name}</b><small>${api.esc(t)}</small></button>`};
 const DOT={look:()=>open('look')&&(result()||T().lk?.d!=D()||votes().r<1),road:()=>open('road')&&freeSteps().length>0,album:()=>open('album')&&(SETS.some((_,i)=>setOk(i))||albOk()||swapOk()),gift:()=>giftOk(),fair:()=>open('fair')&&!!api.FAIR?.dot?.()};
 const giftOk=()=>{const t=T(),n=L();return n>t.gd&&n!=t.gh};
 const fairSt=()=>{try{const s=api.FAIR?.tile?.();return typeof s=='string'&&s?s.replace(/<[^>]*>/g,''):'Скоро откроется'}catch{return'Скоро откроется'}};
 const lookSt=()=>{const t=T(),v=votes();return result()?'Итоги готовы':t.lk?.d!=D()?`Тема: ${theme(D()).t}`:v.r<3?`Голосование, круг ${v.r+1} из 3`:'Образ на конкурсе'};
 const chip=(k,t)=>`<span class="tw-chip k-${k}">${t}</span>`;
 const board=()=>{const r=T().rs,f=folk(r.d),me={n:'Твой образ',w:dec(r.w),s:r.n,me:1},a=[...f];a.splice(r.p-1,0,me);return a.slice(0,12)};
+const OWNT={look:()=>['Образ дня',lookSt(),DOT.look()],fair:()=>['Ярмарка',fairSt(),DOT.fair()],road:()=>['Дорога сезона',`Шаг ${steps()} из 20`,DOT.road()],album:()=>['Альбом наклеек',`${[...T().al].filter(x=>x=='1').length} из 36`,DOT.album()],gift:()=>['Подарок дня',giftOk()?'Подарок ждёт':'Следующий завтра',DOT.gift()],book:()=>{const n=T().bk.length;return['Мои образы',n?`${n} ${api.plural(n,'образ','образа','образов')}`:'Пока пусто',0]}};
+const SECS=[['day','Каждый день',['gift','look']],['big','Большие события',['fair','road']],['play','Игры у моря',[]],['col','Коллекции',['album','book']]];
 const V={
-hub:()=>{season();const t=T(),n=t.bk.length;return{p:[['hero',`<div class="tw-hero">${api.back('market')}</div><h2>Город у маяка</h2><p>Здесь праздники, соседи и маленькие находки. Заходи, когда хочется.</p>`],
- ['tiles',tile('look','Образ дня',lookSt(),DOT.look())+tile('fair','Ярмарка',fairSt(),DOT.fair())+tile('road','Дорога сезона',`Шаг ${steps()} из 20`,DOT.road())+tile('album','Альбом наклеек',`${[...t.al].filter(x=>x=='1').length} из 36`,DOT.album())+tile('gift','Подарок дня',giftOk()?'Подарок ждёт':'Следующий завтра',DOT.gift())+tile('book','Мои образы',n?`${n} ${api.plural(n,'образ','образа','образов')}`:'Пока пусто',0)]]}},
+hub:()=>{season();return{p:[['hero',`<div class="tw-hero">${api.back('market')}</div><h2>Город у маяка</h2><p>Здесь праздники, соседи и маленькие находки. Заходи, когда хочется.</p>`],
+ ...SECS.map(([k,name,ids])=>{const a=[...ids.map(i=>[i,...OWNT[i]()]),...MODS.filter(m=>m.sec==k).map(m=>[m.id,m.name,safeRun(m,'st')||'',DOT[m.id]()])].filter(x=>open(x[0]));return['s'+k,a.length?`<h3>${name}</h3><div class="p-tiles">${a.map(x=>tile(...x)).join('')}</div>`:'']}),
+ ['soon',(a=>a.length?`<h3>Скоро откроется</h3><ul class="tw-soon">${a.map(([n,l])=>`<li><b>${n}</b><small>с ${l} уровня</small></li>`).join('')}</ul>`:'')([...Object.keys(OWNT).map(k=>[OWNT[k]()[0],LV[k]]),...MODS.map(m=>[m.name,m.lvl])].filter(x=>x[1]>lvl()).sort((a,b)=>a[1]-b[1]))]]}},
 look:()=>{if(result())return V.res();const t=T(),d=D(),th=theme(d),w=draft(),on=t.lk?.d==d,same=on&&t.lk.w==enc(w),v=votes(),lo=loan(d),fr=freshN(w,t.pv);
  const ps=api.WEAR[slot].filter(x=>canWear(slot,x[0])).map((x,i)=>[x,i]).sort((a,b)=>inTheme(b[0],th.k)-inTheme(a[0],th.k)||(inTheme(a[0],th.k)?b[0][4]-a[0][4]:0)||a[1]-b[1]).map(x=>x[0]);
  return{t:'Образ дня',p:[['theme',`<div class="tw-th k-${th.k}"><h3>«${th.t}»</h3><p>${th.m}</p><p>${chip(th.k,'Тема: '+api.THEME[th.k])} <small>За вещи в тему очки вдвойне. Новая тема через ${left()}.</small></p></div>`],
@@ -214,7 +220,7 @@ album:()=>{const t=T(),n=[...t.al].filter(x=>x=='1').length,ok=setOk(set),took=t
  ['sum',`<p>Собрано <b>${n} из 36</b><span class="bar"><i style="width:${n/.36}%"></i></span></p>${t.ag&64?'<p>Альбом собран целиком. Красота.</p>':`<div class="row">${rIcons(ALBR)}<span>За весь альбом<br><small>${rText(ALBR)}</small></span>${albOk()?'<button class="btn" data-tw="alb">Забрать</button>':''}</div>`}${full()?'':`<p>${sw?`Повторок: ${t.dp}. Выбери любую наклейку, которой нет, и обменяй на неё 5 повторок.`:`Повторок: ${t.dp} из 5. Пять повторок меняются на любую наклейку.`}</p>`}`],
  ['sets',SETS.map(([s],i)=>`<button class="tw-set${setOk(i)?' dot':''}" data-tw="set:${i}" aria-pressed="${i==set}"><b>${s}</b><small>${t.ag>>i&1?'собран':setN(i)+' из 6'}</small></button>`).join('')],
  ['page',`<div class="tw-pg">${SETS[set][1].map(([,nm],i)=>{const on=t.al[set*6+i]=='1',c=`${stick(set,i,on)}<b>${nm}</b>`;return on?`<button class="tw-sb" data-tw="see:${i}">${c}</button>`:sw?`<button class="tw-sb" data-tw="swap:${i}">${c}<em>Обменять</em></button>`:`<div class="tw-sb">${c}<small>пока нет</small></div>`}).join('')}</div>`],
- ['prize',`<div class="row">${rIcons(SETR(set))}<span>${took?'Награда за набор уже у тебя':`За набор «${SETS[set][0]}»<br><small>${rText(SETR(set))}</small>`}</span>${ok?`<button class="btn" data-tw="setr:${set}">Забрать</button>`:''}</div><p>Наклейки дают за каждый третий заказ (до трёх в день), на дороге сезона, на конкурсе и среди подарков. После трёх повторок подряд точно придёт новая. Альбом бессрочный.</p>`]]}},
+ ['prize',`<div class="row">${rIcons(SETR(set))}<span>${took?'Награда за набор уже у тебя':`За набор «${SETS[set][0]}»<br><small>${rText(SETR(set))}</small>`}</span>${ok?`<button class="btn" data-tw="setr:${set}">Забрать</button>`:''}</div><p>Наклейки дают за каждый третий заказ (одна в день), на дороге сезона, на конкурсе и среди подарков. После трёх повторок подряд точно придёт новая. Альбом бессрочный.</p>`]]}},
 road:()=>{const s=season(),t=T(),n=steps(),fr=freeSteps(),a=n?CUM[n-1]:0,b=CUM[Math.min(n,19)],X=i=>Math.round(500+260*Math.sin(i*1.15))/10,
   // дорожка: половина изгиба от прошлого шага и половина к следующему, на стыках строк она сходится
   line=(i,on,c='')=>{const x=X(i),y=X(i+1),z=i?X(i-1):x;return`<path${c} d="M${i?(x+z)/2:x} ${i?-1:50}C${(z+3*x)/4} 12 ${x} 25 ${x} 50${on?`C${x} 75 ${(3*x+y)/4} 88 ${(x+y)/2} 101`:''}"/>`};
@@ -229,15 +235,15 @@ pic:()=>{const b=T().bk,i=b.indexOf(cur);if(i<0){view='book';return V.book()}con
  ['btn',`<button class="btn" data-tw="save">Сохранить картинку</button>${q.s||T().bs[0]==D()&&T().bs[1]>1?'':'<small>За первое сохранение +10 энергии</small>'}<div><button class="btn alt" data-tw="turn:-1" ${i?'':'disabled'}>Новее</button><button class="btn alt" data-tw="turn:1" ${i<b.length-1?'':'disabled'}>Старше</button></div>`]],end:()=>{const e=cur;setTimeout(()=>cur==e&&view=='pic'&&shot(q).catch(()=>{}),60)}}},
 // У ярмарки свой заголовок и своё «Назад»
 fair:()=>({p:[['fair','']]})};
-const back=()=>nav(view=='vote'||view=='res'&&!result()?'look':view=='pic'?'book':'hub',1);
+const back=()=>{const m=V[view]?.().m;if(m&&safeRun(m,'back'))return;nav(view=='vote'||view=='res'&&!result()?'look':view=='pic'?'book':'hub',1)};
 const head=t=>t?`<button class="tw-back" data-tw="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Назад</button><h2>${t}</h2>`:'';
 const safeView=()=>LV[view]&&!open(view)||(view=='vote'||view=='res')&&!open('look')?(view='hub'):view;
 const render=()=>{if(!root||pickd)return;safeView();let h=root.firstElementChild;if(!h?.classList.contains('tw')||body?.parentNode!==h){root.innerHTML='<div class="tw"><div class="tw-h"></div><div class="tw-b"></div></div>';h=root.firstElementChild;body=h.lastElementChild;seenK=seenV=''}
  const v=V[view](),c=v.c||view,hd=h.firstElementChild,key=c+'|'+v.p.map(p=>p[0]),y=body.scrollTop,A=document.activeElement,f=body.contains(A)&&A.dataset.tw;
  hd.hidden=!v.t;api.put(hd,head(v.t));body.className='tw-b tw-'+c;
- if(seenK!=key){if(seenK.startsWith('fair'))api.FAIR?.unmount?.();seenK=key;body.innerHTML=v.p.map(p=>`<div class="tw-p p-${p[0]}"></div>`).join('')}
- if(view=='fair')api.FAIR.mount(body.firstElementChild,back);else v.p.forEach((p,i)=>api.put(body.children[i],p[1]));
- v.end?.();if(seenV!=c+cur){seenV=c+cur;body.scrollTop=0;const e=c=='road'&&body.querySelector('.ok,.next');if(e){const b=body.getBoundingClientRect(),q=e.getBoundingClientRect();if(q.bottom>b.bottom)body.scrollTop=q.top-b.top-(b.height-q.height)/2}}else body.scrollTop=y;
+ if(seenK!=key){if(seenK.startsWith('fair'))api.FAIR?.unmount?.();if(modOn&&modOn!=v.m){safeRun(modOn,'leave');modOn=null}seenK=key;body.innerHTML=v.p.map(p=>`<div class="tw-p p-${p[0]}"></div>`).join('')}
+ if(view=='fair')api.FAIR.mount(body.firstElementChild,back);else if(v.m){modOn=v.m;safeRun(v.m,'mount',body.firstElementChild)}else v.p.forEach((p,i)=>api.put(body.children[i],p[1]));
+ v.end?.();if(seenV!=c+cur){seenV=c+cur;body.scrollTop=c=='hub'?hubY:0;const e=c=='road'&&body.querySelector('.ok,.next');if(e){const b=body.getBoundingClientRect(),q=e.getBoundingClientRect();if(q.bottom>b.bottom)body.scrollTop=q.top-b.top-(b.height-q.height)/2}}else body.scrollTop=y;
  if(f&&!body.contains(document.activeElement))body.querySelector(`[data-tw="${f}"]`)?.focus({preventScroll:true})};
 // ---------- действия ----------
 const A={
@@ -258,16 +264,19 @@ const A={
 const click=e=>{const b=e.target.closest?.('[data-tw]');if(!b||!root.contains(b)||b.disabled)return;const[a,x]=b.dataset.tw.split(':');A[a]?.(x)};
 // ---------- связь с игрой ----------
 // Заказы приносят до 60 очков дороги и до трёх наклеек в день: так сезона хватает на месяц
-const today=()=>{const t=T(),d=D();if(t.od[0]!=d)t.od=[d,0,0];return t.od},stk=()=>open('album')&&today()[2]<3;
+const today=()=>{const t=T(),d=D();if(t.od[0]!=d)t.od=[d,0,0];return t.od},stk=()=>open('album')&&today()[2]<1;
 let toldD=0,sig='';
-const on=(ev,x)=>{const t=T();
+const on=(ev,x)=>{const t=T();if(ev!='enter')tell(ev,x);
  if(ev=='give'){const o=today(),n=Math.min(60-o[1],Math.max(2,Math.round((x?.cost||0)/4)));if(n>0){o[1]+=n;pts(n)}if(stk()&&(x?.guest||++t.oc>2)){if(!x?.guest)t.oc=0;o[2]++;sticker(1)}}
  else if(ev=='day')pts(10);else if(ev=='scene')pts(5);
  else if(ev=='show'){const d=D();if(d>t.sh&&d!=t.hi){t.sh=d;pts(20)}if(obj(x?.wear))look(x.wear,x)}
- else if(ev=='enter'&&!['vb','vr','vw','vs','va'].includes(x?.v??x?.tab??x)){view='hub';seenV='';send();render()}};
-const tick=()=>{const t=T();season();if(t.rs?.q&&root&&root.offsetParent!==null)recount();if(t.q.length||t.ov)pump();send();const l=t.lk;if(result()&&toldD!=(l?.d||t.rs?.d)){toldD=l?.d||t.rs.d;if(root?.offsetParent==null||view=='hub')setTimeout(()=>api.toast('Итоги «Образа дня» готовы, загляни в Город'),1500)}
- if(root&&root.offsetParent!==null){const s=[t.m,L(),left(),lvl(),view=='hub'&&fairSt()].join();if(sig!=s){sig=s;if(view=='look'||view=='res')settle();if(view!='fair')render()}}};
-return{on,tick,sticker,stk,look:(w,x)=>{look(w,x);api.save()},
+ else if(ev=='enter'&&!['vb','vr','vw','vs','va'].includes(x?.v??x?.tab??x)){view='hub';seenV='';hubY=0;send();render()}};
+const tick=()=>{const t=T();season();for(const m of MODS)safeRun(m,'tick');if(t.rs?.q&&root&&root.offsetParent!==null)recount();if(t.q.length||t.ov)pump();send();const l=t.lk;if(result()&&toldD!=(l?.d||t.rs?.d)){toldD=l?.d||t.rs.d;if(root?.offsetParent==null||view=='hub')setTimeout(()=>api.toast('Итоги «Образа дня» готовы, загляни в Город'),1500)}
+ if(root&&root.offsetParent!==null){const s=[t.m,L(),left(),lvl(),view=='hub'&&[fairSt(),...MODS.map(m=>safeRun(m,'st')+'|'+safeRun(m,'dot'))]].join();if(sig!=s){sig=s;if(view=='look'||view=='res')settle();if(view!='fair'&&!V[view]?.().m)render()}}};
+// Библиотека для модулей
+const lib={D,L,seed,hash,mix,num,obj,arr,pay,got,rText,rIcons,sum,pts,date,MON,FOLK,SLOTK,enc,dec,safe,wire,mine,sew,known,piece,inTheme,wearPic,shop,dress,rpc,utc,iso,calm,busy,hold,OWN1};
+const add=m=>{if(!m?.id||V[m.id])return;MODS.push(m);LV[m.id]=m.lvl;DOT[m.id]=()=>open(m.id)&&!!safeRun(m,'dot');V[m.id]=()=>({t:m.name,c:'mod',m,p:[['mod-'+m.id,'']]})};
+return{on,tick,sticker,T:lib,add,stk,look:(w,x)=>{look(w,x);api.save()},
  mount:el=>{if(root!==el){root?.removeEventListener('click',click);root=el;body=null;el.addEventListener('click',click)}render()},
  html:()=>{safeView();const v=V[view](),c=v.c||view;return`<div class="tw"><div class="tw-h"${v.t?'':' hidden'}>${head(v.t)}</div><div class="tw-b tw-${c}">${v.p.map(p=>`<div class="tw-p p-${p[0]}">${p[1]}</div>`).join('')}</div></div>`},
  dot:()=>Object.values(DOT).some(f=>f()),open:v=>{if(V[v]){view=v;nav(v)}}};

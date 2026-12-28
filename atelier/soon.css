@@ -16,3 +16,15 @@ body:has(#tut:not([hidden])) #sn{display:none}
 #snl .e{font-size:14px;color:#3d6266}#snl .btn{display:block;width:100%;text-align:center;position:sticky;bottom:0;box-shadow:0 0 0 6px #fff}
 /* Самые низкие экраны: на столе таймер стоит сбоку от доски и не отнимает у неё высоту */
 @media(max-width:360px) and (max-height:600px) and (orientation:portrait){body:has(#vb:not([hidden])) #sn{position:fixed;left:3px;top:232px;width:51px;flex-direction:column;margin:0;z-index:3}body:has(#vb:not([hidden])) #sn span{flex:none;flex-direction:column;gap:1px;padding:4px 1px;font-size:8.6px;white-space:normal;text-align:center}body:has(#vb:not([hidden])) #sn b{font-size:11px;white-space:nowrap}}
+/* Признание на весь экран */
+#lov{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#b3275ff7,#3b0f4efa);animation:lovf 5.4s both}
+#lov svg{display:block;width:100%;fill:currentColor}
+#lov>i{position:absolute;bottom:-60px;width:var(--s);color:var(--c);opacity:0;animation:lovu 3.4s var(--d) ease-out both}
+#lov>div{position:relative;text-align:center;padding:0 16px;animation:lovp 5.4s both}
+#lov .big{display:block;width:min(38vmin,190px);margin:0 auto 14px;color:#ff4f7b;filter:drop-shadow(0 6px 18px #0006);animation:lovb .8s 1s ease-in-out 5}
+#lov b{display:block;text-wrap:balance;font:400 clamp(38px,12vmin,92px)/1.12 'Yeseva One',Georgia,serif;color:#fff;text-shadow:0 3px 0 #a8245f,0 8px 26px #0008}
+@keyframes lovf{0%,100%{opacity:0}8%,86%{opacity:1}}
+@keyframes lovp{0%{transform:scale(.1) rotate(-8deg)}10%{transform:scale(1.15) rotate(2deg)}15%,86%{transform:none}100%{transform:scale(1.5)}}
+@keyframes lovb{50%{transform:scale(1.13)}}
+@keyframes lovu{0%{transform:none;opacity:0}12%{opacity:1}100%{transform:translateY(-115vh) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){#lov>i{display:none}#lov>div,#lov .big{animation:none}}

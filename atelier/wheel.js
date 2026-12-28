@@ -63,7 +63,7 @@ const roll=a=>{let r=Math.random()*a.reduce((x,y)=>x+y,0);for(let i=0;i<a.length
 const wts=w=>(w?GOLDW:DAYW).map(x=>x[1]),pct=(a,i)=>String(+(100*a[i]/a.reduce((x,y)=>x+y,0)).toFixed(1)).replace('.',',')+'\u00a0%',EVEN=n=>Array(n).fill(1);
 // ---------- прокат ----------
 // Сначала вещи, которых точно хватит на решение, потом одна-две лишние, чтобы было из чего выбрать
-let lk='',lv=[];const loans=s=>{const key=[s.q,s.k,s.c].join();if(lk==key)return lv;const r=T.seed(s.q*17+s.k*5+s.c),out=[],add=(sl,k)=>{const a=T.shop(sl).filter(x=>(k<0||x[3]==TH[k])&&!out.includes(sl+x[0]));if(a.length)out.push(sl+a[r()*a.length|0][0])};
+let lk='',lv=[];const loans=s=>{const key=[s.q,s.k,s.c].join();if(lk==key)return lv;const r=T.seed(s.q*17+s.k*5+s.c),out=[],add=(sl,k)=>{const a=T.shop(sl,s.d).filter(x=>(k<0||x[3]==TH[k])&&!out.includes(sl+x[0]));if(a.length)out.push(sl+a[r()*a.length|0][0])};
  for(const[sl,k]of COND[s.c][3](r,s.k))add(sl,k);for(let n=out.length>3?1:2;n--;)add(SL[r()*4|0],-1);lk=key;return lv=out};
 const can=(s,sl,x)=>T.known(sl,x)&&(api.own(sl,x)||loans(s).includes(sl+x));
 const draft=s=>{const w=T.dec(s.w);for(const k of T.SLOTK)if(!can(s,k,w[k]))w[k]=api.WEAR[k][0][0];return T.sew(w)};

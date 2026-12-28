@@ -79,22 +79,26 @@ const dec=s=>{const[a,o]=String(s).split(':'),p=a.split('.'),w={};SLOTK.forEach(
 const safe=o=>{if(!obj(o)||Object.keys(o).some(k=>k!='own'&&!SLOTK.includes(k))||!SLOTK.every(k=>own1(o,k)&&known(k,o[k])))return null;const w={};for(const k of SLOTK)w[k]=o[k];if(o.own!=null&&!okOwn(o.own))return null;if(OWN1.test(w.dress)){if(w.dress!='own'||!o.own)return null;w.own=[...o.own]}return w};
 const mine=()=>{const s=obj(api.S.wear)||{},w={};for(const k of SLOTK)w[k]=known(k,s[k])?s[k]:api.WEAR[k][0][0];return w};
 const seed=n=>()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const shop=k=>api.WEAR[k].filter(w=>w[2]>0&&!w[5]);
+// d день: новинки (седьмое поле в WEAR) появляются на витрине и у соседей только с дня выпуска, начатый показ не меняется
+const shop=(k,d=D())=>api.WEAR[k].filter(w=>w[2]>0&&!w[5]&&!(w[6]>d));
 // Витрина дня: по одной вещи напрокат, у всех одинаковые; половина подходит к теме
-const loans={},loan=d=>loans[d]??=(()=>{const r=seed(d*31+7),k0=theme(d).k,o={};for(const k of SLOTK){const a=shop(k),b=a.filter(w=>w[3]==k0),p=b.length&&r()<.5?b:a;if(p.length)o[k]=p[r()*p.length|0][0]}return o})();
+const loans={},loan=d=>loans[d]??=(()=>{const r=seed(d*31+7),k0=theme(d).k,o={};for(const k of SLOTK){const a=shop(k,d),b=a.filter(w=>w[3]==k0),p=b.length&&r()<.5?b:a;if(p.length)o[k]=p[r()*p.length|0][0]}return o})();
 // Образ жителя: q от 0 до 1, насколько он держит тему
-const dress=(r,k0,q)=>{const w={};for(const k of SLOTK){const a=api.WEAR[k].filter(x=>!x[5]),b=a.filter(x=>x[3]==k0),p=b.length&&r()<q?b:a;w[k]=p[r()*p.length|0][0]}return w};
+// самые дорогие вещи, цель на неделю, соседи не носят
+const dress=(r,k0,q,d=D())=>{const w={};for(const k of SLOTK){const a=api.WEAR[k].filter(x=>!x[5]&&!(x[6]>d)&&x[2]<500),b=a.filter(x=>x[3]==k0),p=b.length&&r()<q?b:a;w[k]=p[r()*p.length|0][0]}return w};
 const hash=s=>{let h=7;for(const c of String(s))h=Math.imul(h^c.charCodeAt(),16777619);return h>>>0};
 const mix=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const folk=d=>{const r=seed(d*97+13),k=theme(d).k;return mix(FOLK,r).slice(0,11).map((n,i)=>{const w=dress(r,k,.25+.075*i);return{n,w,s:2*api.score(k,w)+(r()*7|0)+(r()*4|0)}}).sort((a,b)=>b.s-a.s)};
+// Лицо и волосы соседа зависят только от имени: его узнаёшь на каждом показе
+const faced=(n,w)=>({...w,lk:LOOK.of(n)});
+const folk=d=>{const r=seed(d*97+13),k=theme(d).k;return mix(FOLK,r).slice(0,11).map((n,i)=>{const w=faced(n,dress(r,k,.25+.075*i,d));return{n,w,s:2*api.score(k,w)+(r()*7|0)+(r()*4|0)}}).sort((a,b)=>b.s-a.s)};
 const freshN=(w,pv)=>{const p=pv&&dec(pv);return SLOTK.filter(k=>piece(k,w[k])[4]>0&&(!p||p[k]!=w[k])).length};
 const points=(d,w,pv,v)=>2*api.score(theme(d).k,w)+(seed(d*53+hash(api.S.net?.id))()*7|0)+freshN(w,pv)+3*v;
 // ---------- награды ----------
 const has=(k,x)=>arr(api.S.own).includes(k+x);
 const split=r=>{const{w,...q}=r;if(w&&has(...w))q.c=(q.c||0)+100;return[q,w&&!has(...w)?w:null]};
 const any=q=>q.c||q.e||q.x||q.st||q.k||q.g?.length;
-const crop=(s,b)=>s.replace(/viewBox="[^"]*"/,`viewBox="${b}"`),BOX={dress:'20 160 260 440',hair:'72 40 156 170',hat:'62 6 176 176',neck:'96 150 108 108',shoe:'100 530 120 100'};
-const wearPic=(k,x,w={})=>crop(api.doll({...w,[k]:x}),BOX[k]);
+const crop=(s,b)=>s.replace(/viewBox="[^"]*"/,`viewBox="${b}"`),BOX={dress:'20 160 260 440',hair:'72 40 156 170',hat:'62 6 176 176',neck:'96 150 108 108',shoe:'100 530 120 100'},BOX2={neckamber:'92 104 112 112',neckstars:'88 126 128 128'};// серьги видно только вместе с лицом
+const wearPic=(k,x,w={})=>crop(api.doll({...w,[k]:x}),BOX2[k+x]||BOX[k]);
 const wname=w=>known(...w)?piece(...w)[1]:w[0]=='hat'?'шляпа':'украшение';
 const rText=r=>{const[q,w]=split(r);return[any(q)&&api.rtext(q),w&&wname(w)+' в гардероб'].filter(Boolean).join(', ')};
 const rIcons=r=>{const[q,w]=split(r);return`<span class="tw-ri" aria-hidden="true">${any(q)?api.ricons(q):''}${w?`<i class="tw-rw">${wearPic(...w,w[0]=='neck'?{hair:'knot'}:{})}</i>`:''}</span>`};
@@ -138,9 +142,13 @@ let counting=0,sendAt=0,listAt=0,listD=0,real=[],pairs={};
 const wait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms,Error('time')))]),rpc=(f,a,ms=8000)=>{try{return wait(Promise.resolve(api.rpc(f,a)),ms)}catch(e){return Promise.reject(e)}};
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10),utc=()=>Math.floor(Date.now()/DAY);
 const wire=w=>OWN1.test(w.dress)?{...w,dress:'own',own:w.own||[]}:w;
-const send=()=>{const t=T(),l=t.lk;if(!l||l.s||l.d!=utc()||Date.now()<sendAt||document.hidden)return;sendAt=Date.now()+6e4;const w=l.w;rpc('gm_look_put',{p_id:api.S.net?.id,p_look:wire(dec(w))}).then(r=>{if(r?.ok&&(!r.day||r.day==iso(l.d))&&T().lk===l&&l.w==w){l.s=1;api.save()}else sendAt=Date.now()+6e5}).catch(()=>{})};
+// К образу на сервер прикладываем внешность. Старый сервер такой образ не примет: bare запоминает это, и дальше шлём без неё
+const bare={on:0},send1=w=>{const l=LOOK.now();return bare.on||LOOK.plain(l)?wire(w):{...wire(w),lk:l}};
+// Чужой образ со своей внешностью. Нет её или она незнакомая: рисуем как раньше, без неё
+const guest=x=>{const w=safe(x.look);if(w)w.lk=LOOK.fix(x.lk)||0;return w};
+const send=()=>{const t=T(),l=t.lk;if(!l||l.s||l.d!=utc()||Date.now()<sendAt||document.hidden)return;sendAt=Date.now()+6e4;const w=l.w,my=''+LOOK.now(),q=send1(dec(w));rpc('gm_look_put',{p_id:api.S.net?.id,p_look:q}).then(r=>{if(r?.error=='look'&&q.lk){bare.on=1;sendAt=0;return}if(r?.ok&&(!r.day||r.day==iso(l.d))&&T().lk===l&&l.w==w&&my==LOOK.now()){l.s=1;api.save()}else sendAt=Date.now()+6e5}).catch(()=>{})};
 // Образы других игроков: один раз за день, при ошибке повтор через минуту
-const load=()=>{const d=utc();if(listD==d||listAt>Date.now()&&listAt-Date.now()<=6e4)return;listAt=Date.now()+6e4;rpc('gm_look_list',{p_id:api.S.net?.id}).then(r=>{if(!obj(r)||r.day!==iso(d))return;const a=[];for(const x of arr(r.looks).slice(0,12)){const w=obj(x)&&Number.isSafeInteger(x.k)&&x.k>0&&!a.some(y=>y.k==x.k)&&safe(x.look);if(w)a.push({k:x.k,w})}real=a;if(a.length)listD=d}).catch(()=>{})};
+const load=()=>{const d=utc();if(listD==d||listAt>Date.now()&&listAt-Date.now()<=6e4)return;listAt=Date.now()+6e4;rpc('gm_look_list',{p_id:api.S.net?.id}).then(r=>{if(!obj(r)||r.day!==iso(d))return;const a=[];for(const x of arr(r.looks).slice(0,12)){const w=obj(x)&&Number.isSafeInteger(x.k)&&x.k>0&&!a.some(y=>y.k==x.k)&&guest(x);if(w)a.push({k:x.k,w})}real=a;if(a.length)listD=d}).catch(()=>{})};
 const waiting=()=>{const l=T().lk;return!!l&&l.d<D()},result=()=>waiting()||!!T().rs&&!T().rs.g;
 // Итоги считаются один раз и сразу записываются: перезагрузка не меняет место
 // Нет связи: итог без голосов показываем сразу (q), а голоса досчитываем позже, пока награда не взята
@@ -149,7 +157,7 @@ const recount=async()=>{const t=T(),r=t.rs;if(counting||!r?.q||r.g||Date.now()<a
 const settle=async()=>{const t=T(),l=t.lk;if(counting)return;if(!waiting()||t.rs&&!t.rs.g)return recount();counting=1;let v=0,q=0;try{v=await votesFor(l.d)}catch{q=1;againAt=Date.now()+2e4}counting=0;
  if(T()!==t||t.lk!==l)return;const w=dec(l.w),n=points(l.d,w,t.pv,v);t.rs={d:l.d,w:l.w,p:1+folk(l.d).filter(f=>f.s>n).length,n,v,g:0,...(q?{q:1}:{})};t.pv=l.w;t.lk=null;api.save();render()};
 const votes=()=>{const t=T(),d=D();if(t.vt.d!=d)t.vt={d,r:d==t.hi?3:0,i:0};return t.vt};
-const pair=()=>{const v=votes(),n=v.r*5+v.i,key=v.d+':'+n;if(!pairs[key]){const r=seed(v.d*211+n*17+5),k=theme(v.d).k,nm=mix(FOLK,r),a=[0,1].map(i=>({n:nm[i],w:dress(r,k,.2+.6*r())}));if(enc(a[0].w)==enc(a[1].w))a[1].w.dress=shop('dress').find(x=>x[0]!=a[0].w.dress)[0];
+const pair=()=>{const v=votes(),n=v.r*5+v.i,key=v.d+':'+n;if(!pairs[key]){const r=seed(v.d*211+n*17+5),k=theme(v.d).k,nm=mix(FOLK,r),a=[0,1].map(i=>({n:nm[i],w:faced(nm[i],dress(r,k,.2+.6*r(),v.d))}));if(enc(a[0].w)==enc(a[1].w))a[1].w.dress=shop('dress').find(x=>x[0]!=a[0].w.dress)[0];
   const x=v.d==utc()&&listD==v.d&&real.shift();if(x)a[Math.random()*2|0]={n:'Гость ателье',w:x.w,k:x.k};pairs={[key]:a}}return pairs[key]};
 let voteAt=0;const vote=i=>{const v=votes(),now=Date.now();if(v.r>2||now-voteAt<500&&now>=voteAt)return;voteAt=now;const a=pair()[i];if(a.k)rpc('gm_look_vote',{p_id:api.S.net?.id,p_win:a.k}).catch(()=>{});
  let r;if(++v.i>4){v.i=0;v.r++;pts(5);r=pay({e:6});tell('vote')}else api.beep(520);
@@ -172,7 +180,7 @@ const picSvg=q=>{const b=document.createElement('div');b.innerHTML=`<svg xmlns="
  const box=document.createElement('div'),svg=b.firstChild,df=svg.querySelector('defs'),seen={};box.innerHTML=`<svg>${api.defs()}</svg>`;const all={};for(const e of box.querySelectorAll('[id]'))all[e.id]??=e;
  const scan=h=>{for(const m of h.matchAll(/url\(["']?#([^"')]+)["']?\)|href="#([^"]+)"/g)){const id=m[1]||m[2];if(seen[id]||!all[id])continue;seen[id]=1;df.append(all[id].cloneNode(true));scan(all[id].outerHTML)}};scan(svg.innerHTML.replace(/&quot;/g,'"'));
  return new XMLSerializer().serializeToString(svg)};
-const shots={},skey=q=>q.e.replace(/-[01]-(?=[^-]*$)/,'-'),shot=q=>{const k=skey(q),a=Object.keys(shots);if(!shots[k]&&a.length>3)delete shots[a[0]];return shots[k]??=draw(q)},draw=q=>(async()=>{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('img'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(picSvg(q))});try{await wait(Promise.all([document.fonts.load('54px "Yeseva One"','Тема'),document.fonts.load('800 28px Nunito','Тема')]),2500)}catch{}
+const shots={},skey=q=>LOOK.now()+q.e.replace(/-[01]-(?=[^-]*$)/,'-'),shot=q=>{const k=skey(q),a=Object.keys(shots);if(!shots[k]&&a.length>3)delete shots[a[0]];return shots[k]??=draw(q)},draw=q=>(async()=>{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('img'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(picSvg(q))});try{await wait(Promise.all([document.fonts.load('54px "Yeseva One"','Тема'),document.fonts.load('800 28px Nunito','Тема')]),2500)}catch{}
  const c=document.createElement('canvas');c.width=900;c.height=1200;const x=c.getContext('2d');x.drawImage(im,0,0,900,1200);x.textAlign='center';x.fillStyle='#0a2e35';
  const line=(t,y,f,z)=>{do x.font=f.replace('#',z);while(x.measureText(t).width>800&&(z-=2)>16);x.fillText(t,450,y)};const s=q.k=='s';
  line(s?q.t:`«${q.t}»`,s?1112:1062,'#px "Yeseva One",Georgia,serif',s?46:52);line(s?date(q.d):`Образ дня, ${q.r}. ${date(q.d)}`,s?1148:1108,'800 #px Nunito,sans-serif',28);x.fillStyle='#8a4f22';line('Ателье у маяка',s?1182:1160,'800 #px Nunito,sans-serif',24);
@@ -268,13 +276,13 @@ const today=()=>{const t=T(),d=D();if(t.od[0]!=d)t.od=[d,0,0];return t.od},stk=(
 let toldD=0,sig='';
 const on=(ev,x)=>{const t=T();if(ev!='enter')tell(ev,x);
  if(ev=='give'){const o=today(),n=Math.min(60-o[1],Math.max(2,Math.round((x?.cost||0)/4)));if(n>0){o[1]+=n;pts(n)}if(stk()&&(x?.guest||++t.oc>2)){if(!x?.guest)t.oc=0;o[2]++;sticker(1)}}
- else if(ev=='day')pts(10);else if(ev=='scene')pts(5);
+ else if(ev=='lk'){if(t.lk){t.lk.s=0;sendAt=0}}else if(ev=='day')pts(10);else if(ev=='scene')pts(5);
  else if(ev=='show'){const d=D();if(d>t.sh&&d!=t.hi){t.sh=d;pts(20)}if(obj(x?.wear))look(x.wear,x)}
  else if(ev=='enter'&&!['vb','vr','vw','vs','va'].includes(x?.v??x?.tab??x)){view='hub';seenV='';hubY=0;send();render()}};
 const tick=()=>{const t=T();season();for(const m of MODS)safeRun(m,'tick');if(t.rs?.q&&root&&root.offsetParent!==null)recount();if(t.q.length||t.ov)pump();send();const l=t.lk;if(result()&&toldD!=(l?.d||t.rs?.d)){toldD=l?.d||t.rs.d;if(root?.offsetParent==null||view=='hub')setTimeout(()=>api.toast('Итоги «Образа дня» готовы, загляни в Город'),1500)}
  if(root&&root.offsetParent!==null){const s=[t.m,L(),left(),lvl(),view=='hub'&&[fairSt(),...MODS.map(m=>safeRun(m,'st')+'|'+safeRun(m,'dot'))]].join();if(sig!=s){sig=s;if(view=='look'||view=='res')settle();if(view!='fair'&&!V[view]?.().m)render()}}};
 // Библиотека для модулей
-const lib={D,L,seed,hash,mix,num,obj,arr,pay,got,rText,rIcons,sum,pts,date,MON,FOLK,SLOTK,enc,dec,safe,wire,mine,sew,known,piece,inTheme,wearPic,shop,dress,rpc,utc,iso,calm,busy,hold,OWN1};
+const lib={faced,guest,send1,bare,D,L,seed,hash,mix,num,obj,arr,pay,got,rText,rIcons,sum,pts,date,MON,FOLK,SLOTK,enc,dec,safe,wire,mine,sew,known,piece,inTheme,wearPic,shop,dress,rpc,utc,iso,calm,busy,hold,OWN1};
 const add=m=>{if(!m?.id||V[m.id])return;MODS.push(m);LV[m.id]=m.lvl;DOT[m.id]=()=>open(m.id)&&!!safeRun(m,'dot');V[m.id]=()=>({t:m.name,c:'mod',m,p:[['mod-'+m.id,'']]})};
 return{on,tick,sticker,T:lib,add,stk,look:(w,x)=>{look(w,x);api.save()},
  mount:el=>{if(root!==el){root?.removeEventListener('click',click);root=el;body=null;el.addEventListener('click',click)}render()},

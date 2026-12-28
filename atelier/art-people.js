@@ -62,6 +62,8 @@ const HAIR={
  ruta:['#c9714a','#8a3b2a','#5a2422','#2f1217'],
  agata:['#f5ae7e','#c26f49','#8b4d3f','#552a2d'],
  agrey:['#fffdf8','#ddcfc5','#a89392','#6e5a62']};
+// Какуся рисуется по выбору игрока (art-look.js): перед рисунком сюда ставятся её цвета и детали, нулевой выбор ничего не меняет
+const LK={dk:0,dot:0,mole:0,lash:0,gl:0},hi=(id,a,b)=>{const d=id=='zhanna'?1:id=='taya'?LK.dk:0;return d?d==1?b:R((a+(b-a)*d)*10)/10:a};
 const GREY=['#fffaf2','#e6dcd2','#aa9c9c','#6d6a75'];
 
 // ---------- лица: контур, глаза, брови, нос, рот ----------
@@ -96,14 +98,14 @@ const eyeGeo=(id,s,mood)=>{const e=FACE[id].eye,m=MOOD[mood],w=e.w*(s<0?1:.92),c
  f=(...q)=>q.map(v=>R(v[0])+' '+R(v[1])).join(' ');
  return{w,cx,cy,I,O,a,b,c,d,f,up,dn,shape:`M${f(I)}C${f(a,b,O)}C${f(c,d,I)}Z`}};
 
-const eye=(id,s,mood)=>{const F=FACE[id].eye,k=SKIN[id],m=MOOD[mood],g=eyeGeo(id,s,mood),{I,O,a,b,c,d,f,cx,cy,w}=g,line=mix(k[3],'#1a1220',.55),
+const eye=(id,s,mood)=>{const F=FACE[id].eye,ir=s>0&&F.ir2||F.ir,k=SKIN[id],m=MOOD[mood],g=eyeGeo(id,s,mood),{I,O,a,b,c,d,f,cx,cy,w}=g,line=mix(k[3],'#1a1220',.55),
  r=F.h*.54*m.ir*(F.h<17?1.12:1),x=cx+m.gx-s*.6,y=cy-F.h*.07+m.gy,up=(p,n)=>[p[0],p[1]-n];
  let o=E(cx+s*1,cy-5,w*.72,F.h*.86,`url(#pp${id}S)`,op(.55));
  // веко со складкой
  o+=P(`M${f(I)}C${f(a,b,O)}C${f(up(b,6),up(a,6.5),I)}Z`,F.shade||mix(k[1],k[2],.45),op(F.shade?.55:.6));
  o+=P(g.shape,'url(#ppEye)');
- o+=`<g clip-path="url(#pp${id}${mood}${s<0?'a':'b'})">`+E(x,y,r,r*1.04,`url(#pp${id}I)`)+E(x,y,r*.42,r*.45,'#160e1c')
-  +P(`M${R(x-r*.62)} ${R(y+r*.3)}Q${R(x)} ${R(y+r*1.25)} ${R(x+r*.66)} ${R(y+r*.26)}Q${R(x)} ${R(y+r*.86)} ${R(x-r*.62)} ${R(y+r*.3)}`,F.ir[0],op(.75))
+ o+=`<g clip-path="url(#pp${id}${mood}${s<0?'a':'b'})">`+E(x,y,r,r*1.04,`url(#pp${id}I${(s>0?F.i2:F.i1)||''})`)+E(x,y,r*.42,r*.45,'#160e1c')
+  +P(`M${R(x-r*.62)} ${R(y+r*.3)}Q${R(x)} ${R(y+r*1.25)} ${R(x+r*.66)} ${R(y+r*.26)}Q${R(x)} ${R(y+r*.86)} ${R(x-r*.62)} ${R(y+r*.3)}`,ir[0],op(.75))
   +E(I[0]+s*.8,I[1]-.4,2.4,2.2,mix(k[4],k[0],.5),op(.8))+L(`M${f(I)}C${f(a,b,O)}`,'#2b2440',5,op(.2))+'</g>';
  o+=E(x-r*.36,y-r*.36,r*.27,r*.3,'#fff')+E(x+r*.4,y+r*.36,r*.13,r*.13,'#fff',op(.85));
  // линия ресниц: толще к внешнему углу
@@ -132,7 +134,7 @@ const nose=(id,mood)=>{const {w,y,len,big=0,bump=0,up=0}=FACE[id].nose,k=SKIN[id
  +P(`M${x-w*.66} ${y-.2}Q${x-w*.36} ${y-3-up} ${x-w*.12} ${y+.6}Q${x-w*.4} ${y+1.8} ${x-w*.66} ${y-.2}ZM${x+w*.2} ${y+.6}Q${x+w*.44} ${y-2.6-up} ${x+w*.7} ${y-.4}Q${x+w*.44} ${y+1.6} ${x+w*.2} ${y+.6}Z`,k[3],op(.8))
  +L(`M${x-w-.4} ${y-7}Q${x-w*1.35} ${y-1} ${x-w*.8} ${y+.6}`,k[3],1.2,op(.4))
  +L(`M${165.4-bump} ${t+4}Q${166+bump*1.6} ${y-20} ${x-1.4} ${y-11}`,k[0],4.6,op(.2))+L(`M${165.6-bump} ${t+9}Q${166+bump*1.6} ${y-20} ${x-1.2} ${y-10}`,k[0],1.8,op(.4))
- +E(x-1.4,y-6.2,2.4+big*1.6,1.9+big,'#fff6e6',op(id=='zhanna'?.3:.5))
+ +E(x-1.4,y-6.2,2.4+big*1.6,1.9+big,'#fff6e6',op(hi(id,.5,.3)))
  +(big>.8?E(x,y-5,w*.9,7,`url(#pp${id}B)`,op(.8)):'')};
 
 const mouth=(id,mood)=>{const M=FACE[id].mouth,k=SKIN[id],[lc,ld]=M.c,x=167,y=M.y-(mood=='happy'&&M.open?3:0),line=mix(ld,'#2a0f1c',.55);
@@ -153,7 +155,7 @@ const mouth=(id,mood)=>{const M=FACE[id].mouth,k=SKIN[id],[lc,ld]=M.c,x=167,y=M.
   +P(`M${l} ${R(cl)}C${l+w*.24} ${R(y-u*.42)} ${x-7} ${R(y-u)} ${x-3.2} ${R(y-u)}Q${x} ${R(y-u+2.4)} ${x+3.2} ${R(y-u)}C${x+7} ${R(y-u)} ${r-w*.16} ${R(y-u*.5)} ${r} ${R(cr)}Q${x+5} ${R(mid+2)} ${x} ${R(mid+1)}Q${x-6} ${R(mid+2)} ${l} ${R(cl)}Z`,mix(ld,lc,.32))
   +P(`M${l+2.6} ${R(cl+.8)}Q${x-6} ${R(mid+1.4)} ${x} ${R(mid+.5)}Q${x+5} ${R(mid+1.4)} ${r-2.4} ${R(cr+.8)}C${R(r-w*.13)} ${R(cy)} ${R(x+w*.2)} ${R(mid+b*1.03)} ${x} ${R(mid+b)}C${R(x-w*.24)} ${R(mid+b*1.03)} ${R(l+w*.15)} ${R(cy)} ${l+2.6} ${R(cl+.8)}Z`,`url(#pp${id}M)`)
   +L(`M${l-.6} ${R(cl-.3)}Q${x-7} ${R(mid+1.8)} ${x} ${R(mid+.5)}Q${x+6} ${R(mid+1.6)} ${r+.6} ${R(cr-.3)}`,line,1.4,op(.85))
-  +L(`M${x-6} ${R(mid+b*.55)}Q${x-1} ${R(mid+b*.68)} ${x+3} ${R(mid+b*.55)}`,'#fff',1.8,op(M.man?.14:id=='zhanna'?.32:.42))
+  +L(`M${x-6} ${R(mid+b*.55)}Q${x-1} ${R(mid+b*.68)} ${x+3} ${R(mid+b*.55)}`,'#fff',1.8,op(M.man?.14:hi(id,.42,.32)))
   +(mood=='happy'?L(`M${l-2.6} ${R(cl-2.6)}Q${l-2.6} ${R(cl)} ${l} ${R(cl+.4)}M${r+2.6} ${R(cr-2.6)}Q${r+2.6} ${R(cr)} ${r} ${R(cr+.4)}`,k[3],1.2,op(.4)):'')};
 
 // ---------- кожа: лицо, шея, ухо ----------
@@ -163,7 +165,7 @@ const head=(id,mood,shade='')=>{const k=SKIN[id],d=facePath(id),hb=(mood=='happy
   // полутень правой щеки, свет на лбу и скуле
   +P('M206 70C224 110 220 170 176 214L226 216V70ZM206 70',`url(#pp${id}J)`)
   +P('M208 128C200 146 204 160 198 172C190 186 180 194 172 212L222 214V120Z',k[2],op(.28))
-  +E(134,104,28,20,`url(#ppW)`,op(id=='zhanna'?.22:.45))+E(125,160,15,11,'url(#ppW)',op(id=='zhanna'?.2:.5))
+  +E(134,104,28,20,`url(#ppW)`,op(hi(id,.45,.22)))+E(125,160,15,11,'url(#ppW)',op(hi(id,.5,.2)))
   +E(128,166,19,13,`url(#pp${id}B)`,op(hb))+E(199,166,14,12,`url(#pp${id}B)`,op(hb))
   +E(165,202,12,7,'url(#ppW)',op(.35))
   +(shade?P(shade,mix(k[2],k[3],.25),'transform="translate(3.5 7)" opacity=".42"'):'')+'</g>'};
@@ -178,6 +180,16 @@ const neck=(id,w=25,y=252)=>{const k=SKIN[id],c=163;return P(`M${c-w} 172C${c-w+
  +L(`M${c-w+9} ${y-16}Q${c-4} ${y-4} ${c-1} ${y+6}M${c+w-6} ${y-14}Q${c+7} ${y-4} ${c+5} ${y+6}`,k[2],1.8,op(.5))};
 const dots=(a,r,f,x)=>P(a.map(([u,v])=>`M${u-r} ${v}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`).join(''),f,x);
 const button=(x,y,r=5,g='ppGold')=>E(x+1,y+1.6,r,r,'#07222a',op(.5))+E(x,y,r,r,`url(#${g})`)+E(x-r*.3,y-r*.34,r*.3,r*.26,'#fff',op(.8));
+
+// веснушки, родинка и ресницы Какуси
+const freckles=()=>{const k=SKIN.taya,c=k[0]=='#ffe0bd'?'#b4583c':mix(k[2],k[3],LK.dk>.7?.8:.4),o=op(LK.dk>.7?.75:.5),n=LK.dot,A=[[120,157],[127,161],[134,157],[195,158],[202,161],[190,162]],[x,y]=[0,[181,176],[204,153.5],[128,172],[177,199]][LK.mole]||[];
+ return(n==1?'':n==3?dots([...A,[124,165],[198,166]],1.3,'#f6c652',op(.95))+P(star([[116,161,3.6],[131,166,3],[206,165,3.4],[193,155,2.6]]),'#ffe9a4'):dots(A,1,c,o)
+  +(n==2?dots([[115,161],[123.6,165],[131,164.6],[138,162],[130.6,156],[186,157.6],[198,155.6],[206.6,157],[194.6,166],[160,158],[172,156.6]],.9,c,o)+dots([[117.6,166],[126,170],[141,157],[200,168],[207,163.6],[164.6,150],[170,163],[147,112],[176,109],[163,116]],.65,c,o):''))
+  +(LK.mole?E(x,y,1.9,1.8,mix(k[3],'#1a0c10',.35),op(.9))+E(x-.5,y-.6,.6,.5,k[0],op(.45)):'')};
+const star=a=>a.map(([x,y,r])=>`M${x} ${R(y-r)}Q${x} ${y} ${R(x+r)} ${y}Q${x} ${y} ${x} ${R(y+r)}Q${x} ${y} ${R(x-r)} ${y}Q${x} ${y} ${x} ${R(y-r)}Z`).join('');
+const lashes=m=>{if(!LK.lash)return'';const c=mix(SKIN.taya[3],'#1a1220',.75);return[-1,1].map(s=>{const g=eyeGeo('taya',s,m),{I,O,a,b,c:d,d:e}=g,z=(A,B,C,D,t)=>[0,1].map(i=>{const q=1-t;return q*q*q*A[i]+3*q*q*t*B[i]+3*q*t*t*C[i]+t*t*t*D[i]}),up=t=>z(I,a,b,O,t),dn=t=>z(O,d,e,I,t);
+  return(LK.lash%2?P([[.3,-1.4,6.4],[.44,.4,7.8],[.57,2.4,8.6],[.7,4.8,8.6],[.82,7.4,7.6],[.92,9,5.6]].map(([t,dx,dy])=>{const[x,y]=up(t);return`M${R(x-s*1.7)} ${R(y-.8)}Q${R(x+s*dx*.35)} ${R(y-dy*.55)} ${R(x+s*dx)} ${R(y-dy-1)}Q${R(x+s*(dx*.6+1.6))} ${R(y-dy*.45)} ${R(x+s*1.7)} ${R(y-.2)}Z`}).join(''),c)+L([.16,.28,.4].map(t=>{const[x,y]=dn(t);return`M${R(x)} ${R(y)}l${R(s*1.7)} 3`}).join(''),c,1.1,op(.8)):'')
+   +(LK.lash>1?P(`M${R(up(.45)[0])} ${R(up(.45)[1]-2)}C${R(up(.7)[0])} ${R(up(.7)[1]-4)} ${R(O[0]-s*1)} ${R(O[1]-4)} ${R(O[0]+s*10.4)} ${R(O[1]-10)}C${R(O[0]+s*7)} ${R(O[1]-3.4)} ${R(O[0]+s*3)} ${R(O[1]+2.4)} ${R(O[0]-s*3)} ${R(O[1]+3.4)}L${R(O[0]-s*1)} ${R(O[1])}C${R(up(.8)[0])} ${R(up(.8)[1])} ${R(up(.6)[0])} ${R(up(.6)[1])} ${R(up(.45)[0])} ${R(up(.45)[1]-2)}Z`,c):'')}).join('')};
 
 // ---------- персонажи: back за шеей, body одежда, front волосы поверх лица, over поверх всего ----------
 const CAST={
@@ -202,7 +214,7 @@ const CAST={
    +button(121,287,4.6,'ppBlue')+button(208,287,4.6,'ppBlue')
    // иголка с нитью, приколотая на груди
    +L('M172 306L194 299','#07333b',2.6,op(.35))+L('M171 304L193 297','#f4fbff',2)+L('M193 297c10-6 12 6 3 9s-12 8-2 11','#ff7161',1.8),
-  front:()=>E(164,75,9,7,HAIR.taya[2])+hairSet('taya',[
+  front:m=>lashes(m)+LOOK.glasses(LK.gl,[136,144.5,20.5,20],[189,143.5,18.8,19.6],3,[100,216,139])+E(164,75,9,7,HAIR.taya[2])+hairSet('taya',[
     [[[158,76],[132,82],[112,100],[104,128],[108,150]],19],[[[150,74],[126,76],[104,94],[97,124],[102,146],[94,164]],18],
     [[[164,76],[190,80],[208,98],[214,126],[210,146]],17],[[[172,74],[202,80],[219,104],[219,132],[213,152],[220,168]],16]],'m')
    +hairSet('taya',[[[[160,78],[146,86],[136,98],[124,104],[118,114],[122,121]],11],[[[164,78],[178,86],[186,98],[196,103],[199,113],[194,118]],9]],'l',{sh:.4}),
@@ -215,7 +227,7 @@ const CAST={
    +E(122,67,7,6.4,'#4fb0cc')+E(120,65,2.6,1.8,'#d8f3fb',op(.8))
    +hairSet('taya',[[[[92,86],[90,104],[104,122],[98,142],[106,158]],15,.1],[[[226,84],[229,102],[213,118],[219,138],[211,154]],14,.1],[wavy([88,150],[92,228],6,2,1),19],[wavy([228,146],[226,222],6,2,-1),18]],'m')
    ,
-  extra:m=>dots([[120,157],[127,161],[134,157],[195,158],[202,161],[190,162]],1,'#b4583c',op(.5))}})(),
+  extra:freckles}})(),
 
  efim:(()=>{
   const cap='M88 100C78 66 108 34 160 34C212 34 240 64 230 100C214 88 190 84 160 84C130 84 104 90 88 100Z';
@@ -443,17 +455,32 @@ function tape(){const a=[[146,212],[127,226],[112,244],[107,266],[110,294],[119,
 // ---------- сборка ----------
 const WHO={taya:{n:'Какуся'},efim:{n:'Ефим, смотритель'},zhanna:{n:'Жанна, кофейня'},olha:{n:'Ольха, почта'},lev:{n:'Лев, скрипач'},cass:{n:'Кассандра Блик'},ruta:{n:'Рута, инспектор'},agata:{n:'Агата'}};
 
-const cache={};
-const portrait=(id,mood='calm',crop='bust')=>{if(!CAST[id])id='taya';if(!MOOD[mood])mood='calm';const key=id+mood+crop;if(cache[key])return cache[key];
+const cache={},looks=[];
+// Градиенты Какуси для других цветов лежат рядом с прежними, в конце их имён номер варианта. Поэтому разные внешности уживаются на одном экране
+const BG={12:['#a9e0d6','#2f7f86'],13:['#ffe0b8','#d98a5c'],14:['#ffd9c4','#c8705c'],18:['#ffe0b8','#d98a5c'],19:['#ffe3ae','#d7995a']};
+const base={s:SKIN.taya,h:HAIR.taya,ir:FACE.taya.eye.ir,b:FACE.taya.brow.c,m:FACE.taya.mouth.c},browC=(h,i)=>mix(h[2],h[3],[1,10,11].includes(i)?.62:.35);
+const wearLook=l=>{const[s,,,h,p]=l,[e,f]=LOOK.eyes(l),F=FACE.taya,k=s?LOOK.SKIN[s]:0,n=v=>v?'-'+v:'';
+ SKIN.taya=k?k.slice(1,6):base.s;HAIR.taya=h?LOOK.HAIR[h].slice(1,5):base.h;F.eye.ir=e?LOOK.EYE[e].slice(1):base.ir;F.eye.ir2=f?LOOK.EYE[f].slice(1):base.ir;F.eye.i1=n(e);F.eye.i2=n(f);F.brow.c=h?browC(HAIR.taya,h):base.b;F.mouth.c=p?LOOK.LIPS[p].slice(1):base.m;
+ Object.assign(LK,{dk:k?k[6]:0,dot:l[5],mole:l[6],lash:l[7],gl:l[8]});
+ return t=>t.replace(/url\(#pptaya(H[lmbd]|[FKJSBNMG])\)/g,(q,g)=>{const v=g[0]=='H'?h:g=='M'?p:g=='G'?BG[h]?h:0:s;return v?`url(#pptaya${g}-${v})`:q})};
+const portrait=(id,mood='calm',crop='bust',look)=>{if(!CAST[id])id='taya';if(!MOOD[mood])mood='calm';const me=id=='taya',l=me?LOOK.fix(look)||LOOK.now():0,key=id+mood+crop+(me?l:'');if(cache[key])return cache[key];const dye=me?wearLook(l):0;if(me&&looks.push(key)>40)delete cache[looks.shift()];
  const c=CAST[id],F=FACE[id],dy=(c.dy||0)+9+(mood=='surprised'?-2:0),t=`translate(0 ${dy}) rotate(${F.tilt*.7+MOOD[mood].tilt} 163 214)`;
  const art=G(t,c.back(mood))+(c.dy?G(`translate(0 ${c.dy})`,c.body(mood)):c.body(mood))+G(t,head(id,mood,c.fringe)+(c.extra?c.extra(mood):'')+features(id,mood)+c.front(mood)+c.over(mood));
  const face=crop=='face',box=face?(id=='zhanna'?'62 58 200 200':id=='efim'||id=='olha'?'66 46 190 190':'71 54 182 182'):'0 0 320 320';
- return cache[key]=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="pp pp-${crop}" aria-hidden="true">${face?`<path d="M40 0H290V270H40Z" fill="url(#pp${id}G)"/>`:''}${art}</svg>`};
+ const out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="pp pp-${crop}" aria-hidden="true">${face?`<path d="M40 0H290V270H40Z" fill="url(#pp${id}G)"/>`:''}${art}</svg>`;return cache[key]=dye?dye(out):out};
 
 // ---------- общие определения ----------
 const lg=(id,st,x1=0,y1=0,x2=0,y2=1)=>`<linearGradient id="pp${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a==null?'':` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
 const rg=(id,st,cx=.5,cy=.5,r=.5)=>`<radialGradient id="pp${id}" cx="${cx}" cy="${cy}" r="${r}">${st.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a==null?'':` stop-opacity="${a}"`}/>`).join('')}</radialGradient>`;
 const cloth=(id,a,b,c)=>lg(id,[[0,a],[.5,b],[1,c]],0,0,.9,1);
+const skinG=(id,k,x='')=>lg(id+'F'+x,[[0,k[0]],[.42,mix(k[0],k[1],.62)],[.72,k[1]],[1,mix(k[1],k[2],.75)]],.05,.05,1,.72)
+  +lg(id+'K'+x,[[0,mix(k[0],k[1],.7)],[.5,k[1]],[1,k[2]]],0,0,1,.3)+lg(id+'J'+x,[[0,k[2],0],[.45,k[2],.3],[1,mix(k[2],'#0b4650',.35),.75]],0,.2,1,.4)
+  +rg(id+'S'+x,[[0,mix(k[2],k[3],.2),.75],[1,k[2],0]])+rg(id+'B'+x,[[0,k[4],.5],[.5,k[4],.26],[1,k[4],0]])
+  +lg(id+'N'+x,[[0,k[2],0],[.45,k[2],.42],[1,mix(k[2],k[3],.2),.6]]);
+const lipG=(id,c,x='')=>lg(id+'M'+x,[[0,c[1]],[.45,c[0]],[1,mix(c[0],c[1],.5)]]);
+const eyeG=(id,c,x='')=>rg(id+'I'+x,[[0,c[1]],[.62,c[1]],[.86,c[2]],[1,mix(c[2],'#0a0a14',.4)]],.5,.56,.52);
+const hairG=(id,h,x='')=>lg(id+'Hl'+x,[[0,h[0]],[.4,mix(h[0],h[1],.55)],[1,h[1]]],0,0,.8,1)+lg(id+'Hm'+x,[[0,mix(h[0],h[1],.45)],[.45,h[1]],[1,h[2]]],0,0,.8,1)+lg(id+'Hb'+x,[[0,h[1]],[.5,mix(h[1],h[2],.6)],[1,h[2]]],0,0,.8,1)+lg(id+'Hd'+x,[[0,mix(h[1],h[2],.6)],[.5,h[2]],[1,h[3]]],0,0,.7,1);
+const bgG=(id,c,x='')=>rg(id+'G'+x,[[0,c[0]],[1,c[1]]],.36,.3,.8);
 const DEFS_PEOPLE=
  '<clipPath id="ppNeck"><path d="M110 160H216V227H204L191 240H131L126 227H110Z"/></clipPath>'+rg('W',[[0,'#fff3d6',.95],[1,'#ffe3b0',0]])+lg('Eye',[[0,'#e6dfe2'],[.4,'#fffdf8'],[1,'#f8efea']])
  +rg('Pearl',[[0,'#ffffff'],[.5,'#e9eef0'],[1,'#8fa3ad']],.34,.3,.8)+rg('Gold',[[0,'#fff3b8'],[.45,'#f7c24a'],[1,'#a8690e']],.34,.3,.8)+rg('Blue',[[0,'#bfeefb'],[.5,'#3f9dbd'],[1,'#12495f']],.34,.3,.8)+rg('CoralG',[[0,'#ffd0bf'],[.4,'#ff7161'],[1,'#a82a3c']],.34,.3,.8)
@@ -463,13 +490,9 @@ const DEFS_PEOPLE=
  +cloth('Violet','#ae90e6','#7454b3','#3a2670')+cloth('Black','#45545f','#1f2b34','#0b1319')+cloth('Tie','#e8655a','#b5353f','#6e1c30')+cloth('Cloak','#8a68b2','#56407f','#271b47')+cloth('Tape','#fff0a8','#ffd25e','#e0a02c')
  +lg('Wood',[[0,'#e09a55'],[.5,'#a8562c'],[1,'#5a2820']],0,0,1,0)+lg('Grey',[[0,GREY[0]],[.5,GREY[1]],[1,GREY[2]]],0,0,1,1)
  +lg('agreyHm',[[0,'#faf2e8'],[.5,'#ddcfc5'],[1,'#a89392']],0,0,.8,1)
- +Object.keys(FACE).map(id=>{const k=SKIN[id],h=HAIR[id],f=FACE[id];return lg(id+'F',[[0,k[0]],[.42,mix(k[0],k[1],.62)],[.72,k[1]],[1,mix(k[1],k[2],.75)]],.05,.05,1,.72)
-  +lg(id+'K',[[0,mix(k[0],k[1],.7)],[.5,k[1]],[1,k[2]]],0,0,1,.3)+lg(id+'J',[[0,k[2],0],[.45,k[2],.3],[1,mix(k[2],'#0b4650',.35),.75]],0,.2,1,.4)
-  +rg(id+'S',[[0,mix(k[2],k[3],.2),.75],[1,k[2],0]])+rg(id+'B',[[0,k[4],.5],[.5,k[4],.26],[1,k[4],0]])
-  +lg(id+'N',[[0,k[2],0],[.45,k[2],.42],[1,mix(k[2],k[3],.2),.6]])+lg(id+'M',[[0,f.mouth.c[1]],[.45,f.mouth.c[0]],[1,mix(f.mouth.c[0],f.mouth.c[1],.5)]])
-  +rg(id+'I',[[0,f.eye.ir[1]],[.62,f.eye.ir[1]],[.86,f.eye.ir[2]],[1,mix(f.eye.ir[2],'#0a0a14',.4)]],.5,.56,.52)
-  +lg(id+'Hl',[[0,h[0]],[.4,mix(h[0],h[1],.55)],[1,h[1]]],0,0,.8,1)+lg(id+'Hm',[[0,mix(h[0],h[1],.45)],[.45,h[1]],[1,h[2]]],0,0,.8,1)+lg(id+'Hb',[[0,h[1]],[.5,mix(h[1],h[2],.6)],[1,h[2]]],0,0,.8,1)+lg(id+'Hd',[[0,mix(h[1],h[2],.6)],[.5,h[2]],[1,h[3]]],0,0,.7,1)
-  +rg(id+'G',[[0,f.bg[0]],[1,f.bg[1]]],.36,.3,.8)
+ +Object.keys(FACE).map(id=>{const k=SKIN[id],h=HAIR[id],f=FACE[id];return skinG(id,k)+lipG(id,f.mouth.c)+eyeG(id,f.eye.ir)+hairG(id,h)+bgG(id,f.bg)
   +`<clipPath id="pp${id}C"><path d="${facePath(id)}"/></clipPath>`
-  +MOODS.map(m=>[-1,1].map(s=>`<clipPath id="pp${id}${m}${s<0?'a':'b'}"><path d="${eyeGeo(id,s,m).shape}"/></clipPath>`).join('')).join('')}).join('');
+  +MOODS.map(m=>[-1,1].map(s=>`<clipPath id="pp${id}${m}${s<0?'a':'b'}"><path d="${eyeGeo(id,s,m).shape}"/></clipPath>`).join('')).join('')}).join('')
+ +LOOK.SKIN.map((k,i)=>i?skinG('taya',k.slice(1),'-'+i):'').join('')+LOOK.LIPS.map((c,i)=>i?lipG('taya',c.slice(1),'-'+i):'').join('')+LOOK.EYE.map((c,i)=>i?eyeG('taya',c.slice(1),'-'+i):'').join('')
+ +LOOK.HAIR.map((h,i)=>i?hairG('taya',h.slice(1),'-'+i):'').join('')+Object.keys(BG).map(i=>bgG('taya',BG[i],'-'+i)).join('');
 return{DEFS_PEOPLE,WHO,portrait}})();

@@ -1,6 +1,6 @@
 // Гранд-показ: раз в месяц три выхода на одной сцене, вещи набора в подарок, голосование и полка с кубками
 const GALA=api=>{
-const{D,seed,hash,mix,num,obj,arr,pay,got,rText,rIcons,pts,date,FOLK,SLOTK,enc,dec,safe,wire,mine,sew,known,piece,inTheme,wearPic,shop,dress,rpc,utc,iso,calm,busy,hold}=api.T;
+const{faced,guest,send1,bare,D,seed,hash,mix,num,obj,arr,pay,got,rText,rIcons,pts,date,FOLK,SLOTK,enc,dec,safe,wire,mine,sew,known,piece,inTheme,wearPic,shop,dress,rpc,utc,iso,calm,busy,hold}=api.T;
 const DAY=864e5,LVL=11,M0=2020*12,PAIRS=5,VMAX=10,GIFT=['shoe','neck','hat'];
 const MN=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 const SHORT={dress:'Платье',hair:'Волосы',hat:'Шляпа',neck:'Шея',shoe:'Обувь'};
@@ -42,7 +42,7 @@ const shut=()=>over(now()),due=t=>t.m<now()&&any(t),ready=()=>{const t=sync();re
 
 // ---------- образы и очки ----------
 // Прокат месяца: на каждый выход по вещи на место, у всех одинаково; три из них точно в тему
-const lo={},loan=(m,i)=>lo[m+'.'+i]??=(()=>{const r=seed(m*71+i*131+5),k0=th(m,i).k,on=mix(['dress','hat','neck','shoe'],r).slice(0,3),o={};for(const k of SLOTK){const a=shop(k),b=a.filter(w=>w[3]==k0),p=on.includes(k)&&b.length?b:a;if(p.length)o[k]=p[r()*p.length|0][0]}return o})();
+const lo={},loan=(m,i)=>lo[m+'.'+i]??=(()=>{const r=seed(m*71+i*131+5),k0=th(m,i).k,on=mix(['dress','hat','neck','shoe'],r).slice(0,3),o={};for(const k of SLOTK){const a=shop(k,day1(m)),b=a.filter(w=>w[3]==k0),p=on.includes(k)&&b.length?b:a;if(p.length)o[k]=p[r()*p.length|0][0]}return o})();
 const canWear=(i,k,x)=>known(k,x)&&(!piece(k,x)[2]||api.own(k,x)||loan(T().m,i)[k]==x);
 const tidy=(i,w)=>{for(const k of SLOTK)if(!canWear(i,k,w[k]))w[k]=api.WEAR[k][0][0];return sew(w)};
 const draft=i=>{const t=sync();return tidy(i,dec(t.d[i]||t.e[i]||enc(mine())))};
@@ -52,17 +52,17 @@ const calc=(m,ws)=>{const g={},p=[0,0,0],cut=[0,0,0];ws.forEach((w,i)=>w&&SLOTK.
  for(const a of Object.values(g))a.sort((x,y)=>y[0]-x[0]).forEach(([v,i],n)=>{p[i]+=n?v/2:v;if(n)cut[i]+=v/2});return{p,cut,n:p[0]+p[1]+p[2]}};
 const looks=(e,i,w)=>e.map((x,j)=>j===i?w:x?dec(x):null);
 // Соседи: чем дальше по списку, тем увереннее держат тему. С каждым показом игрока лучшие из них прибавляют, но не больше 18 очков
-const folks={},folk=m=>{const q=Math.min(12,cups().filter(c=>c[0]<m).length);return folks[m+'.'+q]??=(()=>{const r=seed(m*97+13);return mix(FOLK,r).slice(0,11).map((n,i)=>{const w=[0,1,2].map(j=>dress(r,th(m,j).k,.3+.07*i));return{n,w,s:calc(m,w).n+(r()*10|0)+Math.round(q*.15*i)}}).sort((a,b)=>b.s-a.s)})()};
+const folks={},folk=m=>{const q=Math.min(12,cups().filter(c=>c[0]<m).length);return folks[m+'.'+q]??=(()=>{const r=seed(m*97+13);return mix(FOLK,r).slice(0,11).map((n,i)=>{const w=[0,1,2].map(j=>faced(n,dress(r,th(m,j).k,.3+.07*i,day1(m))));return{n,w,s:calc(m,w).n+(r()*10|0)+Math.round(q*.15*i)}}).sort((a,b)=>b.s-a.s)})()};
 const placeOf=(m,n)=>1+folk(m).filter(f=>f.s>n).length,clap=m=>seed(m*53+hash(api.S.net?.id))()*10|0,vpt=v=>3*Math.min(VMAX,v),total=r=>r.s[0]+r.s[1]+r.s[2]+r.a+vpt(r.v);
 const prizeOf=r=>({...PLACE(r.p),...(r.e.every(Boolean)&&{w:['dress',setId(r.m)]})});
 
 // ---------- сервер ----------
 let counting=0,fail=0,tryAt=0,sendAt=0,sendN=0,listD=0,listAt=0,liveAt=0,live={m:0,v:0},real=[],pairs={},pick=0,voteAt=0;
 const soon=x=>{const n=Date.now();return n<x&&x-n<=36e5};
-const send=()=>{const t=T();if(t.s||!any(t)||t.m!=monOf(utc())||soon(sendAt))return;const e=t.e.join();sendAt=Date.now()+6e4*2**Math.min(5,sendN++);
- rpc('gm_gala_put',{p_id:api.S.net?.id,p_looks:t.e.map(x=>x?wire(dec(x)):null)}).then(r=>{if((r?.ok&&(!r.month||r.month==iso(day1(t.m)))||r?.error=='look')&&T()===t&&t.e.join()==e){t.s=1;sendN=0;api.save()}}).catch(()=>{})};
+const send=()=>{const t=T();if(t.s||!any(t)||t.m!=monOf(utc())||soon(sendAt))return;const e=t.e.join(),my=''+LOOK.now(),q=t.e.map(x=>x?send1(dec(x)):null);sendAt=Date.now()+6e4*2**Math.min(5,sendN++);
+ rpc('gm_gala_put',{p_id:api.S.net?.id,p_looks:q}).then(r=>{if(r?.error=='look'&&q.some(x=>x?.lk)){bare.on=1;sendAt=sendN=0;return}if(my==LOOK.now()&&(r?.ok&&(!r.month||r.month==iso(day1(t.m)))||r?.error=='look')&&T()===t&&t.e.join()==e){t.s=1;sendN=0;api.save()}}).catch(()=>{})};
 const load=()=>{const d=utc();if(listD==d||soon(listAt))return;listAt=Date.now()+6e4;rpc('gm_gala_list',{p_id:api.S.net?.id}).then(r=>{if(!obj(r)||r.month!==iso(day1(monOf(d))))return;
- const a=[];for(const x of arr(r.looks).slice(0,12)){const w=obj(x)&&Number.isSafeInteger(x.k)&&x.k>0&&[0,1,2].includes(x.i)&&!a.some(y=>y.k==x.k&&y.i==x.i)&&safe(x.look);if(w)a.push({k:x.k,i:x.i,w})}real=a;if(a.length)listD=d;else listAt=Date.now()+6e5}).catch(()=>{})};
+ const a=[];for(const x of arr(r.looks).slice(0,12)){const w=obj(x)&&Number.isSafeInteger(x.k)&&x.k>0&&[0,1,2].includes(x.i)&&!a.some(y=>y.k==x.k&&y.i==x.i)&&guest(x);if(w)a.push({k:x.k,i:x.i,w})}real=a;if(a.length)listD=d;else listAt=Date.now()+6e5}).catch(()=>{})};
 // Сколько голосов уже пришло в этом месяце: только показать, раз в десять минут
 const peek=()=>{const t=T(),m=t.m;if(!any(t)||m!=monOf(utc())||soon(liveAt)&&live.m==m)return;liveAt=Date.now()+6e5;rpc('gm_gala_mine',{p_id:api.S.net?.id,p_month:iso(day1(m))}).then(r=>{const v=num(r?.votes,0,0,999);if(live.m==m&&live.v==v)return;live={m,v};draw()}).catch(()=>{})};
 // Итоги считаются один раз и сразу записываются. Без связи пробуем несколько раз, а если игрок уже ждёт на экране, считаем без голосов
@@ -78,7 +78,7 @@ const settle=async()=>{const t=sync();if(counting)return;if(!due(t)||ready())ret
 
 // ---------- голосование ----------
 const votes=()=>{const t=sync(),d=D();if(t.v[0]!=d)t.v=[d,0];return t.v};
-const pair=()=>{const[d,n]=votes(),m=now(),key=d+':'+n;if(!pairs[key]){const x=d==utc()&&listD==d&&real.shift(),j=x?x.i:(d+n)%3,r=seed(d*211+n*17+9),k=th(m,j).k,nm=mix(FOLK,r),a=[0,1].map(i=>({n:nm[i],w:dress(r,k,.35+.6*r())}));
+const pair=()=>{const[d,n]=votes(),m=now(),key=d+':'+n;if(!pairs[key]){const x=d==utc()&&listD==d&&real.shift(),j=x?x.i:(d+n)%3,r=seed(d*211+n*17+9),k=th(m,j).k,nm=mix(FOLK,r),a=[0,1].map(i=>({n:nm[i],w:faced(nm[i],dress(r,k,.35+.6*r()))}));
  if(enc(a[0].w)==enc(a[1].w))a[1].w.dress=shop('dress').find(x=>x[0]!=a[0].w.dress)[0];if(x)a[r()*2|0]={n:'Гость ателье',w:x.w,k:x.k};pairs={[key]:{j,a}}}return pairs[key]};
 const vote=i=>{const v=votes(),n=Date.now();if(view!='vote'||v[1]>=PAIRS||pick||n-voteAt<500&&n>=voteAt)return;voteAt=n;const p=pair(),a=p.a[i];if(!a)return;if(a.k)rpc('gm_gala_vote',{p_id:api.S.net?.id,p_win:a.k,p_i:p.j}).catch(()=>{});
  v[1]++;const end=v[1]>=PAIRS;let r;if(end){pts(5);r=pay({e:5})}pick=1;root?.querySelector(`[data-gala="vote:${i}"]`)?.classList.add('win');setTimeout(()=>{pick=0;draw()},calm()?0:420);
@@ -176,7 +176,7 @@ const A={
  prize:()=>{const r=T().r;if(!r||r.g)return;const w=prizeOf(r);r.g=w.w&&api.own(...w.w)?2:1;view='res';took=Date.now();got(pay(w));draw()},
  who:i=>{const r=T().r,x=r&&board(r)[+i];if(!x)return;api.plain(`<h2>${x.n}</h2><div class="gl-trio">${x.w.map((w,j)=>`<figure class="k-${th(r.m,j).k}"><span>${w?api.doll(w):''}</span><figcaption>${th(r.m,j).n}</figcaption></figure>`).join('')}</div><p class="gl-c">${+i+1} место, ${pt(x.s)}.</p><button class="btn mid" data-a="0">Закрыть</button>`);api.dlg(()=>api.close())}};
 const click=e=>{const b=e.target.closest?.('[data-gala]');if(!b||b.disabled||!root?.contains(b))return;const[a,x]=b.dataset.gala.split(':');A[a]?.(x)};
-return{id:'gala',name:'Гранд-показ',lvl:LVL,sec:'big',on(){},
+return{id:'gala',name:'Гранд-показ',lvl:LVL,sec:'big',on(ev){if(ev=='lk'&&any(T())){T().s=0;sendAt=sendN=0}},
  tick(){if(api.lvl<LVL)return;sync();settle();send();if(root?.isConnected&&root.offsetParent&&!sig.startsWith(D()+','))draw()},
  st(){const t=sync();if(due(t))return ready()?'Итоги готовы':'Жюри считает голоса';if(ready())return'Итоги готовы';if(shut())return'Новый показ '+date(day1(now()+1));const n=placed(t),l=left(),e=l>1?'ещё '+days(l):'последний день';return n?`Выходы: ${n} из 3, ${e}`:`Собери 3 выхода, ${e}`},
  // Точка: готовы итоги или сегодня ещё не заходили, а дело есть

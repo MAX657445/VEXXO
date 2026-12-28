@@ -1,0 +1,47 @@
+/* Яркий вечер: набережная с салютом наверху, море под столом, почти белая доска в нарядной рамке */
+#top{background:#4a2bb0 url(img/bg-top.webp) 74% 100%/auto 118% no-repeat}
+#top>svg:first-child{display:none}
+#vb{background:#2a1a9a url(img/bg-table.webp) 50% 100%/cover no-repeat}
+#board{background:linear-gradient(#fffaf0,#f3dcc0);box-shadow:0 5px 0 #d79a58,0 6px 0 1px #9b5f34,0 16px 26px #12066099,inset 0 0 0 2px #fff,inset 0 0 0 3.5px #f0b843}
+.c{background:linear-gradient(#ffffff,#f1f4ff);box-shadow:inset 0 1.5px 2px #3a2a8a2e,0 0 0 1px #d9c8ea99}
+.c:nth-child(even){background:linear-gradient(#fbf6ff,#e9e6fb)}
+.c>svg:first-child{filter:drop-shadow(0 2px 1.5px #2a1a6a4d)}
+.c.sh:nth-child(n){background:linear-gradient(#d9c4ee,#eadcf7);box-shadow:inset 0 3px 5px #5a3a8a66,0 1px 0 #fff}
+.c.gen:nth-child(n){background:linear-gradient(#fff3d6,#ffd98f);box-shadow:inset 0 -3px 0 #f0a83e,inset 0 1px 0 #fff}
+.c.want:nth-child(n){background:#effff6;box-shadow:inset 0 0 0 2.5px #1fb37a}
+#info{background:#2a1670e6;box-shadow:inset 0 0 0 1.5px #ffffff26}
+.pill,.rb{background:#fff!important;color:#2a1650!important;box-shadow:0 2px 0 #b9a5e6,0 3px 8px #1206604d}
+#tabs{background:#2a1670}
+#set svg{stroke:#6a3fa8}#set{color:#6a3fa8}
+.pill small{color:#6a5a94!important}
+#doll2{background:radial-gradient(90% 60% at 50% 42%,#ffd9ec,#b98af0 60%,#6a45c4)!important}
+/* --- выбранная и подходящая клетка: кольцо поверх зелёной рамки заказа, подставки и полки --- */
+.c.held:nth-child(n){box-shadow:inset 0 0 0 3px var(--ink)}
+.c.sel:nth-child(n){box-shadow:inset 0 0 0 3px #ff4f3d,0 0 0 1.5px #fff}
+.c.mate:nth-child(n){background:#fff;box-shadow:inset 0 0 0 3px #ff4f3d,0 0 0 2px #fff,0 0 10px 3px #ffd25e}
+/* --- вечерняя палитра вместо морской зелени во всех разделах и окнах --- */
+:root{--sea:#3a2391;--deep:#2a1670;--foam:#f3eefc;--ink:#2a1650;--mint:#d5c8fb}
+#dlg.plain,body #snl{background:#1a0d4ce0}
+#box .lv{background:linear-gradient(#7a48d8,#2a1670 88%)}
+#gar::before{background:#2a1670}#gar i{border-color:#2a1670;background:#6a5a94}
+.mr{background:linear-gradient(#c9a8f5,#8a62d6 34%,#f3eefc 60%)}
+.ord{box-shadow:0 3px 0 #12066066,inset 0 0 0 1px #fff}
+.wi .th{background:linear-gradient(#f6f0ff,#d9c8f7)}
+.nws div{background:#f3eefc}.btn:disabled{background:#ddd6ec;color:#54487a}.bar{background:#d3c6ee}.st.off{background:#e4dcf4}.need span,.ord b{background:#f1ecfb}
+.wf button:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px #dccff5}#shop .wk small{color:#4a3a78}
+/* --- верхние капсулы в узкой колонке (телефон боком) --- */
+@media(max-height:520px) and (orientation:landscape){.pill small{display:none}.pill{flex:none;gap:3px;padding:4px 7px 4px 4px;font-size:15px}.pill svg{width:23px;height:23px}#hud{gap:4px}}
+@media(max-width:350px){body #sn{gap:4px}body #sn span{padding:2px 5px;gap:3px}body #sn b{font-size:12px}}
+/* светлая зелень в разделах города */
+.tw-t.off,.fi-k,.fi-pp i{background:#e6dff5}
+.tw-set,.gl-tier span:not(.on),.wh-tabs{background:#ddd2f6}.wh-tabs .dot::after{border-color:#ddd2f6}
+.got .tw-sr,.tw-g.was,.wk-t.got,.lo-p,.gl-vb.done,.fi-aw .on,.pt-k.done,.pt-mi .got,.pr-3 .was,.ct-hid{background:#e4dcf4}
+.lo-p{box-shadow:inset 0 0 0 2px #c3b2ea}
+.tw-w,.gl-w,.wh-pk button{box-shadow:inset 0 0 0 2px #dccff5}
+.tw-wi,.gl-w>span,.wh-pk span,.tw-rw,.wk-i,.fi-pc,.ct-tc>span{background:linear-gradient(#f3ebff,#c9b2f2)}
+.wk-w{background:linear-gradient(#d9c6fa 0 58%,#7a55d0 58%,#3a2391)}
+.wk-t.big{background:linear-gradient(120deg,#5b35b5,#2a1670)}.lo-top{background:linear-gradient(#5b35b5,#2a1670)}
+.mr-w{background:radial-gradient(circle at 36% 28%,#ffe0f0,#9a6fe0)}.mr-t button:not([aria-pressed=true]),#box .mr h3 small{color:#54487a}.mr-b{border-color:#dccff5}
+.wk-t.big.ok{background:linear-gradient(120deg,#7a48d8,#3a2391)}.wk-t.big.got{background:linear-gradient(120deg,#7d6bb0,#54487a)}
+@media(orientation:landscape){.mr{background:linear-gradient(#c9a8f5,#7a55d0)}}
+#dlg:has(.sm){background:var(--deep)}

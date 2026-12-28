@@ -396,8 +396,8 @@ for(const k in GEN)GEN[k][1]=GEN[k][1].join('');
 const badge=C(85,12.5,10.8,'#07333b')+C(85,12,10,g('goldD'))+C(85,12,8.6,g('teal'))+P(star(85,12.4,7.8,.48),g('gold'))+L('M80 10.2l3.4-.6 1.4-3','#fffbe0',1);
 
 const ground=(a,b,y=87)=>E(50,y,a,b,g('sh'));
-const item=(c,n)=>svg(ground(44,8)+ITEMS[c][n-1][1]);
-const gen=c=>svg(ground(45,9,89)+GEN[c][1]+badge);
+const item=(c,n)=>globalThis.P3?.(c+n)||svg(ground(44,8)+ITEMS[c][n-1][1]);
+const gen=c=>globalThis.P3?.('g'+c,badge)||svg(ground(45,9,89)+GEN[c][1]+badge);
 
 const FOLDS=['M30 26C18 44 12 66 4 92L20 88C22 66 26 46 30 26z','M40 24C34 46 32 68 28 91L43 88C41 66 41 46 40 24z','M54 24C56 46 58 68 58 91L74 87C68 66 60 46 54 24z','M64 26C74 42 80 62 84 90L97 86V60C88 46 76 36 64 26z'];
 const COVER=svg('<g clip-path="url(#it-cover)">'+P('M0 0h96v96H0z','#2f6466')

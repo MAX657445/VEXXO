@@ -220,15 +220,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- Конкурс «Образ дня» ----------
--- Наряд: только известные поля, короткие названия вещей и до 6 чисел своего платья
+-- Наряд: только известные поля, короткие названия вещей, до 6 чисел своего платья и внешность lk: до 12 коротких номеров из списков art-look.js
 create or replace function gm_look_ok(p jsonb) returns boolean
 language plpgsql immutable set search_path = public as $$
 begin
   -- Размер в памяти проверяем раньше текста: огромное число в jsonb маленькое, а в тексте нет
   if coalesce(jsonb_typeof(p), '') <> 'object' or pg_column_size(p) > 600 then return false; end if;
   if octet_length(p::text) > 300 or not p ?& array['dress', 'hair', 'hat', 'neck', 'shoe'] then return false; end if;
-  if exists (select 1 from jsonb_each(p) q where q.key <> 'own'
+  if exists (select 1 from jsonb_each(p) q where q.key not in ('own', 'lk')
     and (q.key not in ('dress', 'hair', 'hat', 'neck', 'shoe') or jsonb_typeof(q.value) <> 'string' or q.value #>> '{}' !~ '^[a-z0-9]{1,12}$')) then return false; end if;
+  if p ? 'lk' then
+    if jsonb_typeof(p -> 'lk') <> 'array' then return false; end if;
+    if jsonb_array_length(p -> 'lk') > 12 or exists (select 1 from jsonb_array_elements(p -> 'lk') q where q.value::text !~ '^[1-5]?[0-9]$') then return false; end if;
+  end if;
   if not p ? 'own' then return true; end if;
   if jsonb_typeof(p -> 'own') <> 'array' then return false; end if;
   return jsonb_array_length(p -> 'own') <= 6
@@ -262,10 +266,10 @@ begin
   return jsonb_build_object('ok', true, 'day', d);
 end $$;
 
--- До 12 случайных нарядов дня: без своего и без тех, за которые игрок уже голосовал. Ни имён, ни номеров игроков здесь нет
+-- До 12 случайных нарядов дня: без своего и без тех, за которые игрок уже голосовал. Внешность lk отдаём рядом с нарядом, а не в нём: прежняя версия игры наряд с лишним полем не берёт. Ни имён, ни номеров игроков здесь нет
 create or replace function gm_look_list(p_id uuid) returns jsonb
 language sql volatile security definer set search_path = public as $$
-  select jsonb_build_object('day', (now() at time zone 'utc')::date, 'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k, 'look', q.look))
+  select jsonb_build_object('day', (now() at time zone 'utc')::date, 'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k, 'look', q.look - 'lk') || case when q.look ? 'lk' then jsonb_build_object('lk', q.look -> 'lk') else '{}' end)
     from (select k, look from gm_looks where day = (now() at time zone 'utc')::date and player <> p_id
       and exists (select 1 from gm_players where id = p_id) and not exists (select 1 from gm_gone where id = p_id)
       and k <> all (coalesce((select seen from gm_look_votes where player = p_id and day = (now() at time zone 'utc')::date), '{}'))
@@ -364,7 +368,7 @@ end $$;
 -- До 12 случайных выходов месяца: без своих и без тех, за которые игрок уже голосовал. i: номер выхода 0..2. Ни имён, ни номеров игроков здесь нет
 create or replace function gm_gala_list(p_id uuid) returns jsonb
 language sql volatile security definer set search_path = public as $$
-  select jsonb_build_object('month', gm_gala_month(), 'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k, 'i', q.i, 'look', q.look))
+  select jsonb_build_object('month', gm_gala_month(), 'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k, 'i', q.i, 'look', q.look - 'lk') || case when q.look ? 'lk' then jsonb_build_object('lk', q.look -> 'lk') else '{}' end)
     from (select g.k, (l.n - 1)::int as i, l.look
       from (select k, looks from gm_galas where month = gm_gala_month() and player <> p_id
           and exists (select 1 from gm_players where id = p_id) and not exists (select 1 from gm_gone where id = p_id)

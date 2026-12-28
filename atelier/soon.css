@@ -1,0 +1,18 @@
+#sn{position:relative;display:flex;gap:6px;width:100%;margin-bottom:7px;padding:0;min-height:30px;color:#fff}
+#sn[hidden]{display:none}
+#sn span{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:3px 10px;border-radius:12px;background:linear-gradient(90deg,#6a3fa8,#a8418f);box-shadow:inset 0 0 0 1.5px #ffd25e99;font-size:12px;line-height:1.15;white-space:nowrap}
+#sn b{font-size:14px;color:var(--sun);font-variant-numeric:tabular-nums}
+body:has(#tut:not([hidden])) #sn{display:none}
+@media(max-width:420px) and (max-height:680px),(max-height:520px) and (orientation:landscape){#sn{min-height:24px;margin-bottom:5px}#sn span{padding:2px 7px;font-size:11px}#sn b{font-size:12.5px}}
+#snl{position:fixed;inset:0;z-index:25;background:#07333be0;display:flex;align-items:center;justify-content:center;padding:14px}
+#snl[hidden]{display:none}
+#snl>div{background:#fff;color:var(--ink);border-radius:22px;width:100%;max-width:480px;max-height:100%;overflow:auto;padding:18px 18px 16px;box-shadow:0 10px 30px #07333b99}
+#snl h2{font-size:25px;line-height:1.15;margin:0 0 8px}#snl p{margin:0 0 12px;font-size:16px;line-height:1.4}
+#snl .u{border-radius:16px;padding:12px 14px;margin-bottom:10px;color:#fff;background:linear-gradient(120deg,#53318f,#a8418f)}
+#snl .u.b{background:linear-gradient(120deg,#0b5a78,#1c8f83)}
+#snl .u small{display:block;font-size:14px}#snl .u h3{font-size:19px;margin:2px 0 4px}
+#snl .t{display:block;font-size:27px;font-weight:800;color:var(--sun);font-variant-numeric:tabular-nums;line-height:1.2}
+#snl ul{margin:6px 0 0;padding-left:20px;font-size:15px;line-height:1.4}
+#snl .e{font-size:14px;color:#3d6266}#snl .btn{display:block;width:100%;text-align:center;position:sticky;bottom:0;box-shadow:0 0 0 6px #fff}
+/* Самые низкие экраны: на столе таймер стоит сбоку от доски и не отнимает у неё высоту */
+@media(max-width:360px) and (max-height:600px) and (orientation:portrait){body:has(#vb:not([hidden])) #sn{position:fixed;left:3px;top:232px;width:51px;flex-direction:column;margin:0;z-index:3}body:has(#vb:not([hidden])) #sn span{flex:none;flex-direction:column;gap:1px;padding:4px 1px;font-size:8.6px;white-space:normal;text-align:center}body:has(#vb:not([hidden])) #sn b{font-size:11px;white-space:nowrap}}

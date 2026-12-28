@@ -53,8 +53,8 @@ const ico=(m=>k=>m[k]??=(()=>{let s='';try{s=ICO[k]()}catch{}return s||W.more('s
 const kind=i=>POOL[i][0].replace('6',''),need=(i,l)=>{let n=1;for(const[a,b]of POOL[i][4])if(l>=a)n=b;return n};
 // Сколько прибавляет событие
 const plus=(k,ev,x)=>k=='guest'?ev=='give'&&x?.guest?1:0:k=='make'?ev=='merge'&&x?.l>4?1:0:k=='make6'?ev=='merge'&&x?.l>5?1:0:ev!=k?0:k=='spend'?T.num(x?.n,1,0,99):1;
-// Ярмарка идёт 8 дней из 12, с 28 декабря 2026 (как в fair.js): даём задание, если до конца недели она открыта хотя бы 4 дня
-const fairDays=(d,u)=>{let n=0;for(;d<u;d++)if(((d-20815)%12+12)%12<8)n++;return n};
+// Ярмарка идёт 8 дней из 16, с 28 декабря 2026 (как в fair.js): даём задание, если до конца недели она открыта хотя бы 4 дня
+const fairDays=(d,u)=>{let n=0;for(;d<u;d++)if(((d-20815)%16+16)%16<8)n++;return n};
 // Гранд-показ: даём задание, только если на неделе точно найдётся свободный выход (в этом месяце или в новом)
 const galaFree=(d,u)=>{const mo=x=>{const t=new Date(x*864e5);return t.getUTCFullYear()*12+t.getUTCMonth()},g=T.obj(api.S.gp);return mo(u-2)!=mo(d)||!g||T.num(g.m,0,0,99999)<mo(d)||T.arr(g.e).filter(Boolean).length<3};
 const can=(i,l,d,u)=>{const[k,,,min]=POOL[i],S=api.S;if(l<min)return false;if(WHERE[k])try{if(WHERE[k]()!='function')return false}catch{return false}
@@ -256,6 +256,7 @@ const FRAME=`<div class="lo"><div class="lo-top"><div class="lo-st" aria-hidden=
 return{id:'loto',name:'Портовое лото',lvl:LVL,sec:'big',on,
  tick:()=>{if(api.lvl<LVL)return;sync();draw()},
  st:()=>{if(api.lvl<LVL)return'';const s=sync(),w=wait(s);return lines(s).length||fullOk(s)?'Линия закрыта, забери подарок':freeOk(s)?'Бочонок дня ждёт':w?`В мешке ${P(w,'бочонок','бочонка','бочонков')}`:`Закрыто линий: ${done(hits(s)).filter(Boolean).length} из 12`},
- dot:()=>{if(api.lvl<LVL)return false;const s=sync();return freeOk(s)||wait(s)>4||lines(s).length>0||fullOk(s)},
+ dot:()=>{if(api.lvl<LVL)return false;const s=sync();return lines(s).length>0||fullOk(s)},
+ can:()=>{if(api.lvl<LVL)return false;const s=sync();return freeOk(s)||wait(s)>4||lines(s).length>0||fullOk(s)},
  mount:el=>{if(root!==el||!el.firstElementChild){root=el;now=[];sel=-1;el.innerHTML=FRAME;if(!el._lo){el._lo=1;el.addEventListener('click',e=>{const b=e.target.closest?.('[data-loto]');if(!b||b.disabled)return;const[a,x]=b.dataset.loto.split(':');A[a]?.(x,b)})}}draw()},
  leave:()=>{root=null;now=[];sel=-1;if(at0){at0=0;const s=st();if(s.z){s.z=null;api.save()}}}}};

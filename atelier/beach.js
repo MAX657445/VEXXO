@@ -116,7 +116,8 @@ return{id:'dig',name:'Клад на пляже',lvl:LVL,sec:'play',
  on:(ev,x)=>{if(ev!='spend'||api.lvl<LVL)return;const t=F();t.p+=T.num(x?.n,0,0,999);while(t.p>=PER&&t.h<CAP){t.p-=PER;t.h++}t.p=Math.min(t.p,PER-1)},
  tick(){},
  st:()=>{if(api.lvl<LVL)return'';const t=F();return all()?'Сундук пляжа ждёт':t.h?`${spade(t.h)}, пляж ${t.n%8+1} из 8`:`Лопатка через ${PER-t.p} ${PER-t.p==1?'энергию':'энергии'}`},
- dot:()=>{if(api.lvl<LVL)return false;const t=F();return all()||shelfOk()||t.h>=10&&t.v!=T.L()},
+ dot:()=>api.lvl>=LVL&&!!(all()||shelfOk()),
+ can:()=>{if(api.lvl<LVL)return false;const t=F();return all()||shelfOk()||t.h>=10&&t.v!=T.L()},
  mount:el=>{if(root!==el){root=el;msg='';cur=lock=0;el.innerHTML=FRAME;cells=[...el.querySelectorAll('.dg-c')];fx=BEACH.fx($('.dg-fx'));api.put($('.dg-fo'),park('foam'));el.addEventListener('click',click);el.addEventListener('keydown',key)}
   const t=F(),d=T.L();if(t.v!=d){t.v=d;api.save()}draw()},
  leave:()=>{fx?.stop();fx=null;root=null;cells=[]}}};
@@ -227,7 +228,8 @@ return{id:'fish',name:'Рыбалка на пирсе',lvl:LVL,sec:'play',
  on:ev=>{if(ev!='give'||api.lvl<LVL)return;const t=F();if(++t.o>=PER){if(t.b<CAP){t.b++;t.o=0}else t.o=PER-1}},
  tick:()=>{if(!root||ph!='idle')return;const s=day()+'|'+left();if(sig!=s){sig=s;draw()}},
  st:()=>{if(api.lvl<LVL)return'';const t=F(),n=left();return award()>=0?'Награда за альбом ждёт':t.q?'Поплавок ещё в воде':n?`Забросов на сегодня: ${n}`:t.b?`Наживки: ${t.b}`:`Альбом: ${kinds()} из ${K}`},
- dot:()=>{if(api.lvl<LVL)return false;return award()>=0||left()==FREE&&F().v!=day()},
+ dot:()=>api.lvl>=LVL&&award()>=0,
+ can:()=>{if(api.lvl<LVL)return false;return award()>=0||left()==FREE&&F().v!=day()},
  mount:el=>{if(root!==el){root=el;ph='idle';card=turn=null;msg='';hold=lock=0;el.innerHTML=FRAME();R={rod:el.querySelectorAll('.fi-rod'),line:$('.fi-line'),fl:$('.fi-fl'),sha:$('.fi-sha'),ga:$('.fi-ga'),zo:$('.fi-zo'),mk:$('.fi-mk'),pr:$('.fi-pr i'),ex:$('.fi-ex'),go:$('.fi-go')};fx=BEACH.fx($('.fi-fx'));wire(el);rest()}
   const t=F(),d=day();if(t.v!=d){t.v=d;api.save()}sig=d+'|'+left();draw()},
  leave:()=>{cancelAnimationFrame(raf);fx?.stop();fx=null;root=null;R={};ph='idle';card=turn=null;hold=0;g={}}}};

@@ -148,7 +148,8 @@ return{id:'cats',name:'Кошкин двор',lvl:LVL,sec:'col',mount,leave,
  tick(){if(!open())return;run();if(vis())draw()},
  st(){if(!open())return'';const t=St(),n=guests(t).length;return goal(t)>=0?'Награда за своих кошек':n?`Во дворе ${n} ${api.plural(n,'кошка','кошки','кошек')}`+(t.g[4]?`, подарков ${t.g[4]}`:''):t.g[4]?`Подарков: ${t.g[4]}`:t.b?'Сливки налиты, ждём гостей':t.cr?'Миска пустая':'Сливки дают за заказы'},
  // Точка: можно налить, миска допита и подарки ждут, или подарков набралось хотя бы три
- dot(){if(!open())return false;const t=St();return!t.b&&(t.cr>0||t.g[4]>0)||t.g[4]>2||goal(t)>=0}}};
+ dot(){if(!open())return false;const t=St();return t.g[4]>0||goal(t)>=0},
+ can(){if(!open())return false;const t=St();return!t.b&&(t.cr>0||t.g[4]>0)||t.g[4]>2||goal(t)>=0}}};
 // Найди пару: три партии в день, поле растёт. Награда зависит от числа ходов, времени никто не считает
 const PAIRS=api=>{
 const T=api.T,{num,obj}=T,LVL=9,FULL=5;
@@ -215,4 +216,4 @@ return{id:'pairs',name:'Найди пару',lvl:LVL,sec:'day',mount,leave,on(){
  // Наступил новый день, а экран открыт: показать новые партии
  tick(){if(!open()||!host?.isConnected||host.offsetParent===null)return;const t=St(),v=t.d+':'+t.r;if(day!=v){day=v;if(!fin)draw()}},
  st(){if(!open())return'';const t=St();return t.s?'Партия ждёт продолжения':t.r>2?'Новые карты завтра':`Партий на сегодня: ${3-t.r}`},
- dot(){if(!open())return false;const t=St();return!!t.s||t.r<1}}};
+ dot:()=>false,can(){if(!open())return false;const t=St();return!!t.s||t.r<1}}};

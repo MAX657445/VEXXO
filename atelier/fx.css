@@ -1,46 +1,43 @@
 /* Образец графики: стол, отклик, праздник. Только фон, тени, transform и opacity */
 /* ---------- 1. стол ---------- */
-#vb{background:radial-gradient(120% 62% at 50% 34%,#2b7f86 0,#12545e 48%,#07333b 100%)}
+/* Краски стола: поменять набор можно в одном месте, например #board.лес{--bd-a:…} */
+:root{--bg-a:#2b7f86;--bg-b:#12545e;--bg-c:#1a0d4c;--bd-a:#cd9b67;--bd-b:#9c683f;--bd-e:#5a371d;--bd-e2:#3c2412;--bd-hi:#f3d3a4;--bd-in:#7a4d2b40;--bd-g1:#5a371d1f;--bd-g2:#ffe3b51f;
+ --c-a:#eefaf4;--c-b:#d3ebe1;--c-a2:#e0f4eb;--c-b2:#c3e2d6;--c-hi:#ffe3b566;--sh-a:#5f3a1f;--sh-b:#7a4d2b;--sh-hi:#d8a877;--gen-a:#fff1d8;--gen-b:#f7cf98;--gen-e:#d79a58;--want:#2fa37c;--want-d:#0b7a56;--mate:var(--coral)}
+#vb{background:radial-gradient(120% 62% at 50% 34%,var(--bg-a) 0,var(--bg-b) 48%,var(--bg-c) 100%)}
 #board{position:relative;border-radius:18px;background:
- repeating-linear-gradient(91deg,#5a371d00 0 19px,#5a371d1f 19px 20px,#5a371d00 20px 33px,#ffe3b51f 33px 34px),
- linear-gradient(#cd9b67,#9c683f);
- box-shadow:0 6px 0 #5a371d,0 7px 0 1px #3c2412,0 18px 26px #04222ab0,inset 0 2px 0 #f3d3a4,inset 0 0 0 2px #7a4d2b40}
+ repeating-linear-gradient(91deg,#0000 0 19px,var(--bd-g1) 19px 20px,#0000 20px 33px,var(--bd-g2) 33px 34px),
+ linear-gradient(var(--bd-a),var(--bd-b));
+ box-shadow:0 6px 0 var(--bd-e),0 7px 0 1px var(--bd-e2),0 18px 26px #12063fb0,inset 0 2px 0 var(--bd-hi),inset 0 0 0 2px var(--bd-in)}
 /* сантиметровая лента между столом и полкой */
 #board::before{content:"";position:absolute;left:9px;right:9px;bottom:calc(var(--c) - 1px);height:6px;border-radius:2px;pointer-events:none;
  background:repeating-linear-gradient(90deg,#7a4a1a 0 1px,#0000 1px 7px) 0 0/100% 3px no-repeat,repeating-linear-gradient(90deg,#7a4a1a 0 1px,#0000 1px 35px),linear-gradient(#ffe08a,#f0b843);box-shadow:0 1px 1px #3c241266}
-.c{padding:2.5%;border-radius:22%/22%;background:linear-gradient(#eefaf4,#d3ebe1);box-shadow:inset 0 2px 2px #0a2e353d,inset 0 -1px 0 #fff,0 1px 0 #ffe3b566}
-.c:nth-child(even){background:linear-gradient(#e0f4eb,#c3e2d6)}
-.c>svg:first-child{filter:drop-shadow(0 1.5px 1px #0a2e3566)}
-.c.sh:nth-child(n){border-radius:20%;background:linear-gradient(#5f3a1f,#7a4d2b);box-shadow:inset 0 3px 5px #2e1808cc,0 1px 0 #d8a877}
+.c{padding:2.5%;border-radius:22%/22%;background:linear-gradient(var(--c-a),var(--c-b));box-shadow:inset 0 2px 2px #2a16503d,inset 0 -1px 0 #fff,0 1px 0 var(--c-hi)}
+.c:nth-child(even){background:linear-gradient(var(--c-a2),var(--c-b2))}
+.c>:is(svg,img):first-child{filter:drop-shadow(0 1.5px 1px #2a165066)}
+.c.sh:nth-child(n){border-radius:20%;background:linear-gradient(var(--sh-a),var(--sh-b));box-shadow:inset 0 3px 5px #2e1808cc,0 1px 0 var(--sh-hi)}
 /* инструмент стоит на тёплой подставке: его видно сразу */
-.c.gen:nth-child(n){background:linear-gradient(#fff1d8,#f7cf98);box-shadow:inset 0 -3px 0 #d79a58,inset 0 1px 0 #fff}
+.c.gen:nth-child(n){background:linear-gradient(var(--gen-a),var(--gen-b));box-shadow:inset 0 -3px 0 var(--gen-e),inset 0 1px 0 #fff}
 /* последняя вещь цепочки: золотая фольга */
 .c.max:nth-child(n){background:linear-gradient(135deg,#fff6cf,#ffd668 42%,#fff3c0 52%,#f3b338)}
 /* вещь просят: светлая клетка, зелёный знак. Золотые вещи больше не тонут в жёлтом */
-.c.want:nth-child(n){background:#fffaf0;box-shadow:inset 0 0 0 2.5px #2fa37c}
-.c.want::after{content:"";position:absolute;right:-2px;bottom:-2px;width:34%;height:34%;border-radius:50%;background:#0b7a56 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 13l4 4 8-9" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/100%;box-shadow:0 0 0 1.5px #fff}
+.c.want:nth-child(n){background:#fffaf0;box-shadow:inset 0 0 0 2.5px var(--want)}
+.c.want::after{content:"";position:absolute;right:-2px;bottom:-2px;width:34%;height:34%;border-radius:50%;background:var(--want-d) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 13l4 4 8-9" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/100%;box-shadow:0 0 0 1.5px #fff}
 .c.sel:nth-child(n){box-shadow:inset 0 0 0 3px var(--coral),0 0 0 1px #fff8}
 /* куда можно положить: белая клетка, коралловое кольцо, вещь подпрыгивает */
-.c.mate:nth-child(n){background:#fff;box-shadow:inset 0 0 0 3px var(--coral),0 0 0 2px #fff;z-index:2}
-.c.mate svg{animation:mate .7s ease-in-out infinite alternate}
+.c.mate:nth-child(n){background:#fff;box-shadow:inset 0 0 0 3px var(--mate),0 0 0 2px #fff;z-index:2}
+.c.mate :is(svg,img){animation:mate .7s ease-in-out infinite alternate}
 @keyframes mate{to{transform:translateY(-6%) scale(1.06)}}
-.c.drag>svg{opacity:.2;filter:none}
-#ghost svg{filter:drop-shadow(0 7px 5px #04222a80)}
+.c.drag>:is(svg,img){opacity:.2;filter:none}
+#ghost :is(svg,img){filter:drop-shadow(0 7px 5px #12063f80)}
 /* панель под столом не меняет высоту: стол больше не прыгает */
-#info{height:68px;overflow:hidden;background:#0a3d47;box-shadow:inset 0 1px 0 #ffffff1c}#bw{padding:4px 6px}
+#info{height:68px;overflow:hidden;background:#2a1670;box-shadow:inset 0 1px 0 #ffffff1c}#bw{padding:4px 6px}
 #info .btn{padding:0 11px;font-size:14px}
 @media(max-width:374px){#info p{font-size:13px;line-height:1.12}#info small{font-size:12px}}
 @media(max-width:420px) and (max-height:680px){#info{height:58px;gap:5px}#info .btn{padding:0 7px;font-size:13px}#info{padding:2px 6px 2px 10px}#info p{font-size:12px;line-height:1.1;max-height:54px;overflow:hidden}#info small{font-size:12px}#bw{padding:2px 3px}
- /* низкий телефон: карточки ниже, стол крупнее */
- #gar{height:9px;margin-top:-5px}#gar i{width:7px;height:8px}.need span{height:31px}.ord b{height:25px}.ord .p{width:28px;height:28px}.ord{padding:4px;grid-template-columns:28px minmax(0,1fr)}
+ #gar{height:9px;margin-top:-5px}#gar i{width:7px;height:8px}
  #board.side{grid-template-columns:repeat(8,var(--c))}#board.side::before{display:none}
  .side .c.sh,.side #gf.new,.side .tag{margin:1.5px 1.5px 1.5px 5px;grid-column:8}.side #gf{grid-row:1}.side #gf~.c.sh:nth-child(58){grid-row:2}.side .c.sh:nth-child(59){grid-row:3}.side .c.sh:nth-child(60){grid-row:4}.side .c.sh:nth-child(61){grid-row:5}.side .c.sh:nth-child(62){grid-row:6}.side #bin{grid-row:7/9}}
-/* карточки заказов */
-.ord{box-shadow:0 3px 0 #07333b66,inset 0 0 0 1px #fff}
-.ord.rdy{box-shadow:0 3px 0 #0b7a56,inset 0 0 0 2px #2fa37c}
-.ord.rdy b{box-shadow:inset 0 -3px 0 #d9503f,inset 0 1px 0 #ffb3a6;letter-spacing:-.3px}
-.need span.ok{background:#e2f6ea}
-.pill{box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #04222a55}
+.pill{box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #12063f55}
 /* ---------- 2. отклик ---------- */
 #fx{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden;contain:strict}
 #fx>*{position:absolute;left:0;top:0;will-change:transform,opacity}
@@ -48,14 +45,14 @@
 .fx-g{border-radius:50%}
 .fx-s{clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
 .fx-d{border-radius:50%}
-.fx-l{font-style:normal;font-weight:800;font-size:14px;line-height:1;white-space:nowrap;padding:7px 12px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 3px 0 #ffd25e,0 6px 14px #04222a66}
-.fx-i svg{width:100%;height:100%}
+.fx-l{font-style:normal;font-weight:800;font-size:14px;line-height:1;white-space:nowrap;padding:7px 12px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 3px 0 #ffd25e,0 6px 14px #12063f66}
+.fx-i :is(svg,img){width:100%;height:100%}
 .c.hop{z-index:3}
-body #toast{top:54px}
+body #toast{top:54px}#app:has(#vb[hidden])~#dlg[hidden]~#tut[hidden]+#toast{top:auto;bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 /* ---------- 3. праздник ---------- */
 #dlg.plain:not([hidden]) #box{animation:boxin .24s cubic-bezier(.2,1.2,.4,1)}
 @keyframes boxin{0%{transform:translateY(18px) scale(.93);opacity:0}}
-#box .lv{text-align:center;overflow:hidden;margin:-18px -20px 0;padding:14px 20px 0;border-radius:22px 22px 0 0;background:linear-gradient(#0d5963,#07333b 86%,#07333b);color:#fff}
+#box .lv{text-align:center;overflow:hidden;margin:-18px -20px 0;padding:14px 20px 0;border-radius:22px 22px 0 0;background:linear-gradient(#5b35b5,#1a0d4c 86%,#1a0d4c);color:#fff}
 #dlg.plain #box:has(.lv){overflow:hidden auto}
 .lv-m{position:relative;width:190px;height:176px;margin:0 auto}
 .lv-m::before{content:"";position:absolute;left:50%;top:50%;width:460px;height:460px;margin:-230px;border-radius:50%;background:repeating-conic-gradient(#ffd25e40 0 15deg,#ffd25e00 15deg 30deg);-webkit-mask:radial-gradient(#000 22%,#0000 68%);mask:radial-gradient(#000 22%,#0000 68%);animation:ray 26s linear infinite}
@@ -66,10 +63,10 @@ body #toast{top:54px}
 #box .lv h2{color:#fff;font-size:30px;margin:0;position:relative}#box .lv p{color:var(--mint);font-size:15px;margin:4px 0 16px;position:relative}
 .pz{display:flex;justify-content:center;gap:10px;margin:16px 0 6px;flex-wrap:wrap}
 .pz>div{flex:1 1 74px;max-width:130px;background:linear-gradient(#fff8e2,#ffe9b0);border-radius:16px;padding:10px 6px 9px;text-align:center;font-weight:800;font-size:17px;line-height:1.15;box-shadow:inset 0 0 0 2px #ffd25e,0 3px 0 #e9b84a;animation:pz .4s cubic-bezier(.2,1.4,.4,1) backwards}
-.pz>div:nth-child(1){animation-delay:.34s}.pz>div:nth-child(2){animation-delay:.44s}.pz>div:nth-child(3){animation-delay:.54s}
-.pz svg{width:58px;height:58px;margin:0 auto 4px}.pz small{display:block;font-size:13px;font-weight:600}
+.pz>div{animation-delay:calc(.3s + var(--i,1)*.09s)}
+.pz>div>:is(svg,img){display:block;width:58px;height:58px;margin:0 auto 4px;object-fit:contain}.pz small{display:block;font-size:13px;font-weight:600}
 @keyframes pz{0%{transform:translateY(16px) scale(.6);opacity:0}}
-.nxt{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;line-height:1.3}.nxt .ic{flex:none;width:46px;height:46px;border-radius:12px;overflow:hidden}.nxt .ic svg{width:100%;height:100%}
+.nxt{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;line-height:1.3}.nxt .ic{flex:none;width:46px;height:46px;border-radius:12px;overflow:hidden}.nxt .ic :is(svg,img){width:100%;height:100%}
 #fxc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 /* показ: луч, вспышки, звёзды по одной */
 .lit::before{content:"";position:absolute;left:50%;bottom:-4%;width:190%;height:150%;transform:translateX(-50%);background:linear-gradient(#fff3bf00,#fff3bf66 30%,#fff3bf26);clip-path:polygon(44% 0,56% 0,82% 100%,18% 100%);z-index:-1;animation:lit .5s backwards}
@@ -81,7 +78,102 @@ body #toast{top:54px}
 .stars.go svg:nth-child(1){animation-delay:.35s}.stars.go svg:nth-child(2){animation-delay:.7s}.stars.go svg:nth-child(3){animation-delay:1.05s}
 .stars.n0 svg,.stars.n1 svg:nth-child(n+2),.stars.n2 svg:nth-child(3){animation:none!important;filter:none}
 @keyframes star{0%{transform:scale(2.6) rotate(-40deg);opacity:0}}
-.lite #ghost svg,.lite .c>svg:first-child{filter:none}.lite .lv-m::before{animation:none}
+.lite #ghost :is(svg,img),.lite .c>:is(svg,img):first-child{filter:none}.lite .lv-m::before{animation:none}
 
-@media(max-height:680px){.lv-m{height:118px}.lv-m>svg{inset:4px 40px;width:110px;height:110px}.lv-m>b{font-size:36px;padding-top:4px}#box .lv h2{font-size:25px}#box .lv p{font-size:14px;margin-bottom:10px}.pz{gap:6px;margin-top:10px}.pz>div{padding:6px 2px}.pz svg{width:42px;height:42px}}
+@media(max-height:680px){.lv-m{height:118px}.lv-m>svg{inset:4px 40px;width:110px;height:110px}.lv-m>b{font-size:36px;padding-top:4px}#box .lv h2{font-size:25px}#box .lv p{font-size:14px;margin-bottom:10px}.pz{gap:6px;margin-top:10px}.pz>div{padding:6px 2px}.pz>div>:is(svg,img){width:42px;height:42px}}
 @media(max-height:520px) and (orientation:landscape){#info{height:auto}body #toast{top:auto}#bw{padding:3px}}
+
+/* картинка вместо рисунка ведёт себя так же */
+:is(.c,#ghost,.need,.cat,.way,.p,.row .ic,.nws .ic,.tag) img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}.p img{object-fit:cover}
+.row>img{width:46px;height:46px;flex:none;object-fit:contain}.tag img{width:78%;height:78%}
+.c.bub img+*{position:absolute;inset:0}.c.bub>img:first-child{transform:scale(.68)}
+.c.pop img{animation:pop .3s}.c.hint img{animation:wig .7s 2}
+#stage :is(.who,.sb,.bg) img,img.bg{width:100%;height:100%;object-fit:cover}#stage .who img{object-fit:contain;object-position:50% 100%}
+
+/* ---------- 4. вкладки: значки над словами ---------- */
+#tabs{position:relative;z-index:3;background:linear-gradient(#4a2bb0,#1a0d4c 62%);box-shadow:0 -3px 12px #12063f66,inset 0 1px 0 #ffffff24}
+#tabs button{display:grid;justify-items:center;align-content:end;gap:1px;min-height:58px;padding:5px 0 6px;border-top:0;font-size:13px;line-height:1.15;color:#d9ccff}
+#tabs button::before{content:"";position:absolute;left:50%;top:3px;width:58px;height:34px;margin-left:-29px;border-radius:17px;background:linear-gradient(#ffe9a6,#ffb93d);box-shadow:0 2px 0 #c67a1b,0 0 16px #ffd25e80;opacity:0;transform:scale(.5);transition:transform .22s cubic-bezier(.2,1.6,.4,1),opacity .15s}
+#tabs svg{position:relative;width:29px;height:29px;transition:transform .22s cubic-bezier(.2,1.6,.4,1);filter:drop-shadow(0 1px 1px #12063f99)}#tabs span{position:relative}
+#tabs button:active svg{transform:scale(.88)}
+#tabs button[aria-selected=true]::before{opacity:1;transform:none}#tabs button[aria-selected=true] svg{transform:translateY(-3px) scale(1.22)}#tabs button[aria-selected=true] span{color:#ffe08a}
+#tabs .dot::after,#tabs:has([data-v=vt]:not([hidden])) .dot::after{right:calc(50% - 25px);top:3px;width:14px;height:14px;border-color:#4a2bb0}
+@media(max-width:420px) and (max-height:680px){#tabs button{min-height:51px;padding:3px 0 4px}#tabs svg{width:26px;height:26px}#tabs button::before{top:1px;height:31px;width:50px;margin-left:-25px}}
+@media(max-width:350px){#tabs:has([data-v=vt]:not([hidden])) button{font-size:12px;letter-spacing:-.3px}}
+@media(max-height:520px) and (orientation:landscape){.pill small{display:none}#tabs button{min-height:52px;font-size:12.500px;padding:3px 0 5px}#tabs svg{width:26px;height:26px}#tabs button::before{top:1px;height:31px}}
+
+/* ---------- 5. заказы ждут у стола: другим вкладкам нужнее место ---------- */
+@media not ((max-height:520px) and (orientation:landscape)){#main:has(#vb[hidden]) #orders,#main:has(:is(#vw,#vr,#vt):not([hidden])) #stp{display:none}#main:has(#vb[hidden]) #gar{margin-top:-4px}#main:has(#vb[hidden]) #hud{margin-bottom:4px}}
+
+/* ---------- 6. призы ---------- */
+.pz.n4>div,.pz.n5>div,.pz.n6>div{flex:1 1 84px}.pz .tw-rw,.pz>div>svg[viewBox*=" 300 640"]{height:58px}
+#prz{position:fixed;left:0;right:0;top:24%;z-index:31;pointer-events:none;padding:16px 10px 20px;text-align:center;background:linear-gradient(90deg,#ffd25e00,#ffd25e 22% 78%,#ffd25e00) 0 0/100% 3px no-repeat,linear-gradient(90deg,#ffd25e00,#ffd25e 22% 78%,#ffd25e00) 0 100%/100% 3px no-repeat,linear-gradient(90deg,#2a1670b3,#1a0d4cfa 16% 84%,#2a1670b3)}
+#prz>i{display:block;width:76px;height:76px;margin:-54px auto 6px;border-radius:50%;overflow:hidden;background:#c9b2f2;box-shadow:0 0 0 4px #fff3c4,0 0 0 8px #f0b843}#prz>i>*{width:100%;height:100%}
+#prz .pz{gap:7px}#prz .pz.n4>div,#prz .pz.n5>div{flex:1 1 74px;padding:8px 3px}#prz .pz.n4>div>:is(svg,img),#prz .pz.n5>div>:is(svg,img){width:48px;height:48px}@media(max-width:350px){#prz .pz.n4>div{flex-basis:110px}}
+#prz::before{content:"";position:absolute;inset:-46px 0;z-index:-1;background:radial-gradient(46% 50% at 50% 50%,#ffd25e8c,#ffd25e00)}
+#prz>b{display:block;font:400 26px/1.1 "Yeseva One",Georgia,serif;color:#ffe08a;text-shadow:0 2px 0 #12063f}#prz .pz{margin:12px auto 0;max-width:430px}#prz .pz>div{color:var(--ink);max-width:112px}
+/* глава пройдена: место действия в золотой раме */
+.lv.ch .lv-m>i{position:absolute;left:50%;top:10px;width:156px;height:156px;margin-left:-78px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 5px #fff3c4,0 0 0 11px #f0b843,0 0 0 13px #a9681a,0 10px 24px #12063f;animation:lvs .6s .08s cubic-bezier(.2,1.5,.4,1) backwards}.lv.ch .bg{position:absolute;inset:0;width:100%;height:100%}.nxt .ic{position:relative}
+@media(max-height:680px){.lv.ch .lv-m>i{width:100px;height:100px;margin-left:-50px;top:8px}}
+
+/* ---------- 7. сцены ---------- */
+#stage{isolation:isolate}.sb,.sb>.bg{position:absolute;inset:0;width:100%;height:100%}#stage .who{z-index:1}
+/* мягкое тёмное пятно отделяет голову от яркого фона */
+#stage::after{content:"";position:absolute;left:50%;bottom:calc(var(--bh,200px) - 6%);width:min(120vw,900px);height:min(78%,680px);transform:translateX(-50%);pointer-events:none;background:radial-gradient(50% 50% at 50% 54%,#150a3c80 0,#150a3c60 38%,#150a3c24 68%,#150a3c00 100%)}
+#stage:has(.lit)::after{display:none}
+#stage .who:not(.dl)>*{animation:br 2.6s 0.5s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes br{to{transform:translateY(-2px) scale(1.004,1.006)}}
+@media(max-height:520px) and (orientation:landscape){#stage::after{left:22%;bottom:-8%;width:70vw;height:110%}}
+/* занавес */
+.cur #box{visibility:hidden}#dlg.cur{cursor:pointer;outline:0}
+.cu{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.cu>i{position:absolute;top:-2%;bottom:-3%;width:52%;background:linear-gradient(#5b0d1b00 70%,#5b0d1b8c),repeating-linear-gradient(90deg,#8d1626 0,#c8283b 13px,#f0626a 20px,#cf3041 27px,#7d1020 40px)}
+.cu>i:nth-child(1){left:0;transform-origin:0 0;border-right:7px solid #ffc94d}.cu>i:nth-child(2){right:0;transform-origin:100% 0;border-left:7px solid #ffc94d}
+.cu>b{position:absolute;left:-2%;right:-2%;top:0;height:64px;background:radial-gradient(38px 26px at 50% 0,#0000 96%,#ffc94d 97% 100%,#0000 101%) 0 26px/76px 40px repeat-x,radial-gradient(38px 26px at 50% 0,#d93a4a 0,#a31c2e 96%,#0000 98%) 0 26px/76px 40px repeat-x,linear-gradient(#7d1020,#c8283b) 0 0/100% 28px no-repeat}
+
+/* ---------- 8. мастерская ---------- */
+#vr .pic{container-type:size}@media not ((max-height:520px) and (orientation:landscape)){#vr .pic{position:sticky;top:0;z-index:2;height:46%;min-height:204px;box-shadow:0 4px 12px #1a0d4c59}#vr .w{scroll-margin-top:max(46vh,204px)}}
+#vr .w{padding:6px 12px 6px 6px;flex-wrap:nowrap;gap:12px;box-shadow:0 3px 0 #1a0d4c1f}#vr .w.on{background:linear-gradient(#fff6d2,#ffe49a)}#vr .w:not(.on):not(.no) em{background:var(--coral);color:#3a0a04}
+.rp{flex:none;width:66px;height:60px;border-radius:12px;background:#8a6a58 var(--whole,none) no-repeat;box-shadow:inset 0 0 0 2px #ffffff80}#vr .w:not(.on) .rp{filter:saturate(.75)}
+.rm-l{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity}.rm-l img{width:100%;height:100%;object-fit:cover}
+#side .rm{position:absolute;inset:0;container-type:size}
+.lf{--s:max(100cqw / 900,100cqh / 700);position:absolute;border-radius:50%;pointer-events:none}
+.lf-a{left:calc(50cqw + (622 - 450)*var(--s) - 190*var(--s));top:calc(50cqh + (232 - 350)*var(--s) - 150*var(--s));width:calc(380*var(--s));height:calc(330*var(--s));background:radial-gradient(#fff3b8b3 0,#ffd98a59 30%,#ffd98a00 68%);animation:lamp 5.4s linear infinite}
+.lf-b{left:calc(50cqw + (479 - 450)*var(--s) - 62*var(--s));top:calc(50cqh + (134 - 350)*var(--s) - 62*var(--s));width:calc(124*var(--s));height:calc(124*var(--s));background:radial-gradient(#fff 0 6%,#fff3a8d9 16%,#ffd25e00 66%);animation:beac 4.6s ease-in-out infinite}
+@supports not (width:1cqw){.lf{display:none}}
+@keyframes lamp{0%,100%{opacity:.75}8%{opacity:.9}11%{opacity:.62}14%{opacity:.95}40%{opacity:.8}63%{opacity:1}66%{opacity:.72}70%{opacity:.92}}
+@keyframes beac{0%,100%{opacity:.12;transform:scale(.7)}46%{opacity:1;transform:scale(1.1)}}
+/* гавань в шапке */
+.lf-ray{position:absolute;right:-30px;top:-10px;width:560px;height:120px;transform-origin:100% 46%;background:linear-gradient(270deg,#fff6c9cc,#fff6c900 92%);clip-path:polygon(100% 44%,0 0,0 100%,100% 52%);animation:ray2 11s ease-in-out infinite alternate}
+@keyframes ray2{0%{transform:rotate(-13deg);opacity:.35}50%{opacity:.9}100%{transform:rotate(15deg);opacity:.35}}
+.lf-gull{position:absolute;left:0;top:34px;width:34px;height:15px;animation:gull 20s linear infinite}.lf-gull svg{width:100%;height:100%}
+@keyframes gull{0%{transform:translate(-50px,26px) rotate(-6deg)}14%{transform:translate(34vw,2px) rotate(3deg)}22%{transform:translate(60vw,14px) rotate(-4deg)}34%,100%{transform:translate(104vw,-18px) rotate(-8deg)}}
+.ny .lf-gull{display:none}
+@media(min-width:900px){.lf-ray{display:none}}
+@media(prefers-reduced-motion:reduce){.lf-ray,.lf-gull,.lf{display:none}}
+
+/* ---------- 9. зима: снежная кромка, одна картинка без движения ---------- */
+.ny #board::after{content:"";position:absolute;inset:-9px -2px;border-radius:13px 13px 0 0;z-index:2;pointer-events:none;background:
+ url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="150" height="22" viewBox="0 0 150 22"><path d="M0 9C10 4 20 3 34 5 50 1 66 1 80 5 96 2 112 2 124 5 134 3 144 5 150 9V13C146 18 141 18 138 13 134 11 131 12 128 14 125 22 118 22 116 14 108 11 100 12 94 14 91 18 86 18 83 14 74 11 66 12 58 14 56 21 49 21 46 14 38 12 32 12 26 14 23 19 17 19 14 14 9 12 5 12 0 13z" fill="%23cfe6f5"/><path d="M0 8C10 3 20 2 34 4 50 0 66 0 80 4 96 1 112 1 124 4 134 2 144 4 150 8V11C146 15 142 15 138 11 134 9 131 10 128 12 125 18 119 18 116 12 108 9 100 10 94 12 91 15 86 15 83 12 74 9 66 10 58 12 56 18 50 18 46 12 38 10 32 10 26 12 23 16 18 16 14 12 9 10 5 10 0 11z" fill="white"/></svg>') 0 0/150px 22px repeat-x}
+.ny #board:not(.side)::before{height:9px;bottom:calc(var(--c) - 3px);background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="9" viewBox="0 0 96 9"><path d="M0 3Q12 0 24 2T48 2 72 2 96 3V5Q92 9 88 5 80 4 74 5 70 8.500 66 5 56 4 46 5 42 9 38 5 28 4 20 5 16 8 12 5 6 4 0 5z" fill="white"/></svg>') 0 0/96px 9px repeat-x;box-shadow:none}
+
+/* ---------- 10. компьютер ---------- */
+@media(min-width:900px){#side h1{top:auto;bottom:0;right:0;max-width:none;z-index:1;text-align:center;font-size:42px;padding:80px 28px 26px;background:linear-gradient(#1a0d4c00,#1a0d4cd9 48%,#1a0d4c)}#side h1 br{display:none}#side .dl{bottom:86px;height:70%}
+ /* мел по сукну: выкройка слева, ножницы и нитка справа */
+ #vb::before,#vb::after{content:"";position:absolute;bottom:100px;width:128px;height:330px;opacity:.22;pointer-events:none;background:center bottom/contain no-repeat}#vb>*{position:relative}
+ #vb::before{left:6px;background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 330"><g stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M44 14l-22 16 8 40 10-6 2 44C30 176 14 240 6 300q58 22 116 0C114 240 98 176 86 108l2-44 10 6 8-40-22-16q-20 24-40 0z"/><path d="M42 108q22 10 44 0M64 118v186" stroke-dasharray="8 9"/><path d="M36 150l-8 60M92 150l8 60" stroke-dasharray="3 9"/><path d="M14 316q50 18 100 0" stroke-dasharray="8 9"/><path d="M54 34l8 10 12-14" /></g></svg>')}
+ #vb::after{right:6px;background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 330"><g stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M62 172L30 16Q18 38 22 62l28 116M58 172L94 16q12 22 8 46L74 180"/><circle cx="62" cy="168" r="5"/><path d="M50 176c-34 8-42 42-34 68 8 22 38 20 42-8 2-22-2-40-8-60zM74 178c34 8 42 42 34 68-8 22-38 20-42-8-2-22 2-40 8-60z"/><path d="M46 194c-18 6-24 24-20 40 4 12 20 10 22-6M80 196c18 6 24 24 20 40-4 12-20 10-22-6" stroke-dasharray="6 8"/><path d="M8 306q18-22 36 0t36 0 40-6" stroke-dasharray="10 8"/></g></svg>')}}
+#vr .w em{flex:none;white-space:nowrap}@media(max-width:350px){#vr .w{gap:8px;padding-right:8px}#vr .w em{padding-left:9px;padding-right:9px}.rp{zoom:.8}}
+
+/* телефон лёжа: список мастерской узкий, цена встаёт под описание */
+@media(max-height:520px) and (orientation:landscape){#vr .w{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 10px}#vr .rp{zoom:.85;grid-row:1/3}#vr .w em{justify-self:start}}
+/* окна уровня и главы лёжа: звезда слева от заголовка, кнопка всегда на экране */
+@media(max-height:520px) and (orientation:landscape){#box .lv{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:18px;text-align:left;padding:4px 20px 0}.lv .lv-m{grid-row:1/3;width:150px;height:104px}.lv .lv-m>svg{inset:2px 25px;width:100px;height:100px}#box .lv h2{align-self:end}#box .lv p{align-self:start;margin:2px 0 0}.lv.ch .lv-m>i{width:80px;height:80px;margin-left:-40px;top:10px}
+ #box .lv~.nxt{margin-top:6px}#box:has(.lv)>.btn{position:sticky;bottom:-8px}#box:has(.lv)>.btn:not(.mid){display:inline-block;width:calc(50% - 4px);text-align:center}#box:has(.lv)>.btn.alt{margin-left:8px}}
+/* счётчик подарков на боковой полке снизу: сверху его закрывал снег */
+.side #gf.new b{top:auto;bottom:-3px}
+/* сообщение не висит поверх занавеса */
+#dlg.cur~#toast{opacity:0}
+/* семь призов и больше: мельче, а кнопка окна всегда на экране */
+#box .pz:is(.n7,.n8,.n9,.n10,.n11){gap:6px;margin-top:0}#box .pz:is(.n7,.n8,.n9,.n10,.n11)>div{flex:1 1 54px;max-width:92px;padding:5px 1px;border-radius:12px;font-size:15px;line-height:1.1}#box .pz:is(.n7,.n8,.n9,.n10,.n11)>div>:is(svg,img){width:36px;height:36px;margin-bottom:2px}#box .pz:is(.n7,.n8,.n9,.n10,.n11) small{font-size:12px}
+#dlg.plain #box:has(.pz)>.btn.mid:last-child{position:sticky;bottom:-8px}

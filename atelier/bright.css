@@ -1,4 +1,4 @@
-/* Яркий вечер: набережная с салютом наверху, море под столом, почти белая доска в нарядной рамке */
+/* Краски всей игры, подключается последним. Яркий вечер: набережная с салютом наверху, море под столом, почти белая доска в нарядной рамке */
 #top{background:#4a2bb0 url(img/bg-top.webp) 74% 100%/auto 118% no-repeat}
 #top>svg:first-child{display:none}
 #vb{background:#2a1a9a url(img/bg-table.webp) 50% 100%/cover no-repeat}
@@ -14,21 +14,29 @@
 #tabs{background:#2a1670}
 #set svg{stroke:#6a3fa8}#set{color:#6a3fa8}
 .pill small{color:#6a5a94!important}
-#doll2{background:radial-gradient(90% 60% at 50% 42%,#ffd9ec,#b98af0 60%,#6a45c4)!important}
 /* --- выбранная и подходящая клетка: кольцо поверх зелёной рамки заказа, подставки и полки --- */
 .c.held:nth-child(n){box-shadow:inset 0 0 0 3px var(--ink)}
 .c.sel:nth-child(n){box-shadow:inset 0 0 0 3px #ff4f3d,0 0 0 1.5px #fff}
 .c.mate:nth-child(n){background:#fff;box-shadow:inset 0 0 0 3px #ff4f3d,0 0 0 2px #fff,0 0 10px 3px #ffd25e}
 /* --- вечерняя палитра вместо морской зелени во всех разделах и окнах --- */
-:root{--sea:#3a2391;--deep:#2a1670;--foam:#f3eefc;--ink:#2a1650;--mint:#d5c8fb}
+:root{--sea:#3a2391;--deep:#2a1670;--foam:#f3eefc;--ink:#2a1650;--mint:#d5c8fb;--coral:#ff6472;--sun:#ffd23c}
+#main{background:linear-gradient(#4630b4,#5b35b5 55%,#3a2391)}
+/* главная кнопка зелёная, вторая сиреневая: одинаково во всей игре */
+.btn{background:linear-gradient(#a8f573,#52cf3a);color:#0a3310;border-radius:14px;box-shadow:0 3px 0 #2a8a24,inset 0 2px 0 #ffffff80;text-shadow:0 1px 0 #ffffff55}
+.btn.alt{background:linear-gradient(#efe6ff,#cdb8f7);color:var(--ink);box-shadow:0 3px 0 #8a6fd0,inset 0 2px 0 #ffffffb0}
+.btn:disabled,.btn[aria-disabled=true]{background:#ddd6ec;color:#54487a;box-shadow:0 3px 0 #b5a8d1;text-shadow:none}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #2a8a24}.btn.alt:active:not(:disabled){box-shadow:0 1px 0 #8a6fd0}
+.wh-go:not([aria-disabled=true]){box-shadow:0 3px 0 #2a8a24,inset 0 2px 0 #ffffff80}
+#box{box-shadow:0 12px 34px #12083fb0}.lk{color:#5b35b5}.bar i{background:#3aa53a}
+#lv u{background:linear-gradient(90deg,#ff9d2e,#ffd23c)}.dot::after{border-color:#fff}#stp{background:#241466d9}
+#toast{background:linear-gradient(#fff,#fff3c4);color:var(--ink);border:2px solid var(--sun);box-shadow:0 6px 18px #1a0d5077}
+#tut .sh path:first-child{fill:#12083f}
 #dlg.plain,body #snl{background:#1a0d4ce0}
 #box .lv{background:linear-gradient(#7a48d8,#2a1670 88%)}
 #gar::before{background:#2a1670}#gar i{border-color:#2a1670;background:#6a5a94}
 .mr{background:linear-gradient(#c9a8f5,#8a62d6 34%,#f3eefc 60%)}
-.ord{box-shadow:0 3px 0 #12066066,inset 0 0 0 1px #fff}
-.wi .th{background:linear-gradient(#f6f0ff,#d9c8f7)}
-.nws div{background:#f3eefc}.btn:disabled{background:#ddd6ec;color:#54487a}.bar{background:#d3c6ee}.st.off{background:#e4dcf4}.need span,.ord b{background:#f1ecfb}
-.wf button:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px #dccff5}#shop .wk small{color:#4a3a78}
+.nws div{background:#f3eefc}.bar{background:#d3c6ee}.st.off{background:#e4dcf4}.need span{background:#f1ecfb}
+#bin{border-color:#c9a26a;color:#7a4a1a}.tag,#gf{color:#7a4a1a}#gf.new{color:#3a2208}
 /* --- верхние капсулы в узкой колонке (телефон боком) --- */
 @media(max-height:520px) and (orientation:landscape){.pill small{display:none}.pill{flex:none;gap:3px;padding:4px 7px 4px 4px;font-size:15px}.pill svg{width:23px;height:23px}#hud{gap:4px}}
 @media(max-width:350px){body #sn{gap:4px}body #sn span{padding:2px 5px;gap:3px}body #sn b{font-size:12px}}

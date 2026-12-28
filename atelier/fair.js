@@ -1,11 +1,13 @@
 // Ярмарка: отдельный прилавок 5x6, своя цепочка вещей, вместо энергии билеты за заказы
 const FAIR=api=>{
-const W=5,H=6,N=W*H,DAY=864e5,EP=Date.UTC(2026,11,28),ON=8,PER=12,LVL=8,DAYT=45,GIFT=15;
+const W=5,H=6,N=W*H,DAY=864e5,EP=Date.UTC(2026,11,28),ON=8,PER=16,LVL=8,DAYT=45,GIFT=15;
 // Цена одной вещи в билетах и шанс (в процентах) сразу получить второй уровень
 const COST=3,Q2=40,TOOL=9,TOP=8;
 // Клетка: 0 пусто, 1-8 вещь, 9 инструмент, 11-18 вещь под чехлом
 const START=[12,11,12,11,12, 11,12,11,12,11, 12,1,1,0,12, 0,0,9,0,0, 0,0,0,0,0, 0,0,0,0,0];
 const SKIN=[['winter','Зимняя ярмарка',['neck','globe']],['garden','Садовая ярмарка',['hat','bloom']]],skin=n=>SKIN[(n%2+2)%2];
+// Имя по времени года: садовый прилавок зимой стоит в оранжерее, призы и вещи те же
+const title=n=>(n%2+2)%2&&[11,0,1].includes(new Date(EP+n*PER*DAY).getUTCMonth())?'Ярмарка в оранжерее':skin(n)[1];
 const PAY={3:{e:10},4:{c:30},5:{g:['box']},6:{st:2},7:{c:80,g:['thr']}};
 const lvl=()=>typeof api.lvl=='function'?api.lvl():api.lvl,int=(x,d=0)=>Number.isFinite(x)?Math.max(0,Math.floor(x)):d;
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -95,7 +97,7 @@ const grand=()=>{const f=F(),p=prize(f),r=pay(f,TOP),S=api.S;
  api.plain(`<h2>Главный приз</h2><div class="fr-g"><div class="fr-d">${api.doll({...S.wear,[p.k]:p.x}).replace(/viewBox="[^"]*"/,'viewBox="60 72 180 230"')}</div><div><p>${p.own?`${p.name} у тебя уже есть, поэтому монет больше, и к ним две наклейки.`:`${p.name}: такую можно получить только на ярмарке.`}</p><p><b>${api.rtext(r)}</b></p>${api.ricons(r)}</div></div><button class="btn mid" data-a="1">${p.own?'Забрать':'Забрать и надеть'}</button>${p.own?'':'<button class="btn alt mid" data-a="2">Просто забрать</button>'}`);
  api.dlg(n=>{api.close();if(!n||!open()||!ready(F(),TOP))return;mark(F(),TOP);if(n==1&&!p.own)S.wear[p.k]=p.x;api.reward(r);sel=-1;sold=null;note='done';api.done();api.chord([523,659,784,1047]);api.toast('Приз твой! Он ждёт в гардеробе.');draw()})};
 const intro=()=>{const f=F();if(!f)return;const s=set(f);
- api.plain(`<h2>${skin(f.n)[1]}</h2><p>Самая большая вещь здесь: ${name(f,TOP).toLowerCase()}. За неё дают украшение, монеты и сундучок. Спешить некуда, играй понемногу.</p><div class="row"><span class="ic">${body(M().ticket)}</span><span>За каждый заказ на столе дают билеты. ${bil(GIFT)} уже у тебя, это подарок.</span></div><div class="row"><span class="ic">${body(s.tool)}</span><span>Это инструмент. Нажми его на прилавке, и за ${COST} билета появится новая вещь.</span></div><div class="row"><span class="ic">${body(s.items[2])}</span><span>Соединяй одинаковые: перетащи одну на другую или нажми по очереди. За новинки дают награды.</span></div><button class="btn mid" data-a="0">За прилавок</button>`);
+ api.plain(`<h2>${title(f.n)}</h2><p>Самая большая вещь здесь: ${name(f,TOP).toLowerCase()}. За неё дают украшение, монеты и сундучок. Спешить некуда, играй понемногу.</p><div class="row"><span class="ic">${body(M().ticket)}</span><span>За каждый заказ на столе дают билеты. ${bil(GIFT)} уже у тебя, это подарок.</span></div><div class="row"><span class="ic">${body(s.tool)}</span><span>Это инструмент. Нажми его на прилавке, и за ${COST} билета появится новая вещь.</span></div><div class="row"><span class="ic">${body(s.items[2])}</span><span>Соединяй одинаковые: перетащи одну на другую или нажми по очереди. За новинки дают награды.</span></div><button class="btn mid" data-a="0">За прилавок</button>`);
  api.dlg(()=>{api.close();nudge(1800)})};
 const past=f=>{const z=f.z;delete f.z;api.save();api.plain(`<h2>Новая ярмарка</h2><p>Прошлая закончилась. Всё, что осталось, уже у тебя: ${api.rtext(z)}.</p><p>Прилавок снова пуст, а ${bil(GIFT)} в подарок лежат сверху.</p><button class="btn mid" data-a="0">За прилавок</button>`);api.dlg(()=>api.close())};
 // ---------- вид ----------
@@ -110,13 +112,13 @@ const info=f=>{const x=f.b[sel],n=note;
  if(x>10)return'<p>Под чехлом что-то есть<small>Соедини две вещи на соседней клетке, и чехол спадёт.</small></p>';
  return f.t<COST?'<p>Билетов пока не хватает<small>Сдавай заказы на столе и возвращайся. Прилавок подождёт.</small></p>':f.h<3?'<p>Соединяй одинаковые<small>Перетащи или нажми по очереди.</small></p>':has(f,TOP)?'<p>Главный приз у тебя<small>Вещи от 6 уровня можно сдавать: 25 монет и наклейка за каждую.</small></p>':`<p>Впереди: ${name(f,Math.min(TOP,f.h+1)).toLowerCase()}<small>Нажми инструмент со звёздочкой: новая вещь за ${bil(COST)}.</small></p>`};
 const rest=c=>{const n=c.n+1,f=norm(),sk=skin(n),z=f?.z,lock=lvl()<LVL&&!f,on=c.on;
- return`<div class="fr-o"><div class="fr-pic">${body(M().tiles?.fair)}</div><h2>${lock?'Ярмарка ждёт':'Ярмарка отдыхает'}</h2><p>${lock?`Прилавок откроется с ${LVL} уровня. Сейчас у тебя ${lvl()}. Опыт дают соединения и заказы.`:`Следующая, ${sk[1].toLowerCase()}, откроется ${soonTxt(c.left)}.`}</p>${z?`<div class="row"><span><b>С прошлой ярмарки тебе пришло</b><br>${api.rtext(z)}</span></div>`:''}${lock?'':`<h3>Что там можно собрать</h3><div class="cat">${(M()[sk[0]]?.items||[]).map(x=>`<span title="${x[0]}">${body(x)}</span>`).join('')}</div>`}</div>`};
+ return`<div class="fr-o"><div class="fr-pic">${body(M().tiles?.fair)}</div><h2>${lock?'Ярмарка ждёт':'Ярмарка отдыхает'}</h2><p>${lock?`Прилавок откроется с ${LVL} уровня. Сейчас у тебя ${lvl()}. Опыт дают соединения и заказы.`:`Следующая, ${title(n).toLowerCase()}, откроется ${soonTxt(c.left)}.`}</p>${z?`<div class="row"><span><b>С прошлой ярмарки тебе пришло</b><br>${api.rtext(z)}</span></div>`:''}${lock?'':`<h3>Что там можно собрать</h3><div class="cat">${(M()[sk[0]]?.items||[]).map(x=>`<span title="${x[0]}">${body(x)}</span>`).join('')}</div>`}</div>`};
 const draw=()=>{if(!root)return;const{c,f,live}=sync();if(!root)return;const v=live?'b'+f.n:'r';
  if(view!=v){stop();root.className='fr '+skin(live?f.n:c.n+1)[0]+(live?'':' off');root.innerHTML=FRAME+(live?BOARD:'<div class="fr-r"></div>');view=v;cells=live?[...root.querySelectorAll('.fr-b .c')]:[];sel=held=-1;sold=note=null;
   if(live)wire($('.fr-b'));else $('[data-f="help"]').hidden=$('.fr-p').hidden=true}
  // Если «Назад» уже нарисовал город, второй кнопки не нужно
  $('[data-f="back"]').hidden=!back||!!host.closest('.tw')?.querySelector('.tw-h:not([hidden]) .tw-back');
- put($('.fr-h h2'),live?skin(f.n)[1]:'Ярмарка');put($('.fr-h small'),live?leftTxt(c.left):'');
+ put($('.fr-h h2'),live?title(f.n):'Ярмарка');put($('.fr-h small'),live?leftTxt(c.left):'');
  if(!live){put($('.fr-r'),rest(c));fit();return}
  put($('.fr-p'),`${body(M().ticket)}<span>${f.t}</span>`);$('.fr-p').setAttribute('aria-label','Билеты: '+f.t);
  for(let l=3;l<=TOP;l++){const e=$(`[data-f="m${l}"]`),d=has(f,l),r=ready(f,l),k=d?'on':r?'rdy':l>f.h+1?'far':'';if(e.className!==k)e.className=k;
@@ -172,7 +174,10 @@ return{
  // На заказ возвращает число полученных билетов
  on:(ev,x)=>{const s=sync();if(ev=='give'&&s.live){const d=Math.floor(Date.now()/DAY),q=s.f.q;if(q[0]!=d){q[0]=d;q[1]=0}const n=Math.min(DAYT-q[1],Math.max(2,Math.round((+x?.cost||0)/3)));if(n<1)return 0;q[1]+=n;s.f.t+=n;api.save();if(root)draw();return n}if(ev=='enter'&&root)draw();return 0},
  tick:()=>{if(root&&!root.isConnected)unmount();const s=sync();if(!root||dr)return;if(view!=(s.live?'b'+s.f.n:'r')||!s.live)draw();else put($('.fr-h small'),leftTxt(s.c.left))},
- tile:()=>{const{c,f,live}=sync();return live?owed(f).length?'Награда ждёт!':`${bil(f.t)}, ${leftTxt(c.left)}`:lvl()<LVL&&!f?`Откроется с ${LVL} уровня`:`Откроется ${soonTxt(c.left)}`},
+ title,tile:()=>{const{c,f,live}=sync();return live?owed(f).length?'Награда ждёт!':`${bil(f.t)}, ${leftTxt(c.left)}`:lvl()<LVL&&!f?`Откроется с ${LVL} уровня`:`Откроется ${soonTxt(c.left)}`},
  // Точка: есть что забрать, новая ярмарка ещё не открыта или билетов накопилось на несколько вещей
- dot:()=>{const{f,live}=sync();return!!live&&(!!owed(f).length||!f.i||!!f.z||f.t>=COST*10&&f.b.includes(0)||has(f,TOP)&&f.b.some(big))},
+ dot:()=>{const{f,live}=sync();return!!live&&(!!owed(f).length||!!f.z)},
+ can:()=>{const{f,live}=sync();return!!live&&(!!owed(f).length||!f.i||!!f.z||f.t>=COST*10&&f.b.includes(0)||has(f,TOP)&&f.b.some(big))},
+ // Сколько билетов дал бы заказ этой силы
+ peek:c=>{const s=sync();if(!s.live)return 0;const q=s.f.q;return Math.max(0,Math.min(DAYT-(q[0]==Math.floor(Date.now()/DAY)?q[1]:0),Math.max(2,Math.round((+c||0)/3))))},
  mount,unmount}};

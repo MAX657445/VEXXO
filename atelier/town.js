@@ -66,17 +66,19 @@ const D=()=>{const t=T(),n=Math.floor(Date.now()/DAY);if(n>=t.m)t.m=n;else if(t.
 const L=()=>{const t=T(),a=String(api.today()).split('-').map(Number),n=Date.UTC(a[0],a[1]-1,a[2])/DAY||Math.floor(Date.now()/DAY);if(t.gd-n>7){t.gh=Math.max(t.gh,t.gd);t.gd=n}return n};
 // Модули второй части: свой файл, свой экран под общей шапкой, свои плитка и точка
 const MODS=[],safeRun=(m,f,...a)=>{try{return m[f]?.(...a)}catch(e){console.error(m.id,f,e)}},tell=(ev,x)=>{for(const m of MODS)safeRun(m,'on',ev,x)};
-const lvl=()=>api.lvl??api.S.lvl??1,open=k=>lvl()>=LV[k];
+const lvl=()=>api.lvl??api.S.lvl??1,OK={},open=k=>lvl()>=LV[k]&&(!OK[k]||!!OK[k]());
 // ---------- наборы вещей ----------
 // Платье главы в гардеробе зовётся own1, own2 и дальше, а шаги лежат в S.mk. В образе шаги едут рядом, в own, чтобы наряд не менялся задним числом
 const OWN1=/^own[1-9]?$/,known=(k,x)=>typeof x=='string'&&(k=='dress'&&x=='own'||api.WEAR[k].some(w=>w[0]===x)),piece=(k,x)=>api.WEAR[k].find(w=>w[0]===(k=='dress'&&x=='own'?'own1':x))||api.WEAR[k][0];
-const sew=w=>{const o={...w};delete o.own;if(OWN1.test(w.dress)){const a=arr(api.S.mk?.[w.dress[3]-1]).map(n=>num(n,0,0,20)).slice(0,6);if(a.length)o.own=a;else if(w.own)o.own=w.own}return o};
+const sew=w=>{const o={...w};delete o.own;if(OWN1.test(w.dress)){const a=arr(api.S.mk?.[w.dress[3]-1]).map(n=>num(n,0,0,20)).slice(0,6);if(a.length)o.own=a;else if(w.own)o.own=w.own}delete o.dy;const y=api.purse?.dye(o);if(y)o.dy=y;return o};
+// Краска вещей из красильни: шесть знаков, цвет и узор платья, шляпы и обуви. Едет в строке образа шестой частью, а на сервер в начале имени вещи: 0, цвет, узор, имя
+const DYR=/^[0-9a-z]{6}$/,DYK=['dress','hat','shoe'],undye=o=>{let y='';const w={...o};for(const k of DYK){const m=/^0([0-9a-z]{2})([a-z][a-z0-9]*)$/.exec(w[k]);y+=m?m[1]:'00';if(m)w[k]=m[2]}if(y!='000000')w.dy=y;return w};
 const inTheme=(x,k)=>!!x[3]&&(x[3]==k||x[3]=='*');
-const enc=w=>SLOTK.map(k=>w[k]).join('.')+(w.own?':'+w.own.map(n=>n.toString(36)).join(''):'');
+const enc=w=>SLOTK.map(k=>w[k]).join('.')+(DYR.test(w.dy)&&w.dy!='000000'?'.dy'+w.dy:'')+(w.own?':'+w.own.map(n=>n.toString(36)).join(''):'');
 const okOwn=a=>Array.isArray(a)&&a.length<=6&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=20);
-const dec=s=>{const[a,o]=String(s).split(':'),p=a.split('.'),w={};SLOTK.forEach((k,i)=>w[k]=known(k,p[i])?p[i]:api.WEAR[k][0][0]);if(o&&OWN1.test(w.dress))w.own=[...o].map(c=>Math.min(20,parseInt(c,36)));return w};
+const dec=s=>{const[a,o]=String(s).split(':'),p=a.split('.'),w={},y=/^dy([0-9a-z]{6})$/.exec(p[SLOTK.length]);SLOTK.forEach((k,i)=>w[k]=known(k,p[i])?p[i]:api.WEAR[k][0][0]);if(y)w.dy=y[1];if(o&&OWN1.test(w.dress))w.own=[...o].map(c=>Math.min(20,parseInt(c,36)));return w};
 // Образ с сервера: только известные места с известными вещами, всё остальное выбрасываем целиком
-const safe=o=>{if(!obj(o)||Object.keys(o).some(k=>k!='own'&&!SLOTK.includes(k))||!SLOTK.every(k=>own1(o,k)&&known(k,o[k])))return null;const w={};for(const k of SLOTK)w[k]=o[k];if(o.own!=null&&!okOwn(o.own))return null;if(OWN1.test(w.dress)){if(w.dress!='own'||!o.own)return null;w.own=[...o.own]}return w};
+const safe=q=>{if(!obj(q))return null;const o=undye(q),dy=o.dy;delete o.dy;if(Object.keys(o).some(k=>k!='own'&&!SLOTK.includes(k))||!SLOTK.every(k=>own1(o,k)&&known(k,o[k])))return null;const w={};for(const k of SLOTK)w[k]=o[k];if(dy)w.dy=dy;if(o.own!=null&&!okOwn(o.own))return null;if(OWN1.test(w.dress)){if(w.dress!='own'||!o.own)return null;w.own=[...o.own]}return w};
 const mine=()=>{const s=obj(api.S.wear)||{},w={};for(const k of SLOTK)w[k]=known(k,s[k])?s[k]:api.WEAR[k][0][0];return w};
 const seed=n=>()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // d день: новинки (седьмое поле в WEAR) появляются на витрине и у соседей только с дня выпуска, начатый показ не меняется
@@ -102,10 +104,12 @@ const wearPic=(k,x,w={})=>crop(api.doll({...w,[k]:x}),BOX2[k+x]||BOX[k]);
 const wname=w=>known(...w)?piece(...w)[1]:w[0]=='hat'?'шляпа':'украшение';
 const rText=r=>{const[q,w]=split(r);return[any(q)&&api.rtext(q),w&&wname(w)+' в гардероб'].filter(Boolean).join(', ')};
 const rIcons=r=>{const[q,w]=split(r);return`<span class="tw-ri" aria-hidden="true">${any(q)?api.ricons(q):''}${w?`<i class="tw-rw">${wearPic(...w,w[0]=='neck'?{hair:'knot'}:{})}</i>`:''}</span>`};
-const pay=r=>{const t=rText(r),[q,w]=split(r);if(w){if(!Array.isArray(api.S.own))api.S.own=[];api.S.own.push(w.join(''))}if(any(q))api.reward(q);return t};
+let paid=null;const pay=r=>{const t=rText(r),[q,w]=split(r);paid={at:Date.now(),q,w};if(w){if(!Array.isArray(api.S.own))api.S.own=[];api.S.own.push(w.join(''))}if(any(q))api.reward(q);return t};
 const sum=a=>{const o={};for(const r of a){for(const k of['c','e','x','st','k'])if(r[k])o[k]=(o[k]||0)+r[k];if(r.g)o.g=[...(o.g||[]),...r.g];if(r.w)o.w=r.w}return o};
 const win=()=>api.chord([523,659,784,1047]);
-const got=t=>{win();api.toast('Получено: '+t);api.done();render()};
+const cards=(q,w)=>api.rcards({...q,...(w&&{w})},w&&wearPic(...w,w[0]=='neck'?{hair:'knot'}:{}));
+// Две награды и больше или вещь: лента с карточками. Мелочь остаётся строкой
+const got=t=>{win();const p=paid;paid=null;if(p&&Date.now()-p.at<200&&(p.w||['c','e','st','k'].filter(k=>p.q[k]).length+(p.q.g?.length||0)>1))FX.prize(cards(p.q,p.w));else api.toast('Получено: '+t);api.done();render()};
 // ---------- сезон ----------
 const season=()=>{const t=T(),k=seaOf(D());if(t.sn==null)t.sn=k;else if(t.sn<k){let m=0;const a=[];CUM.forEach((n,i)=>{if(t.sp>=n&&!(t.sc>>i&1)){m|=1<<i;a.push(STEP[i])}});
   const r=sum(a),was=r.w&&has(...r.w)?1:0;t.ov=m?[t.sn,m,was]:null;t.sn=k;t.sp=t.sc=0;if(m){pay(r);api.save();pump()}}
@@ -118,20 +122,20 @@ const pts=n=>{if(!open('road'))return;season();const t=T(),a=steps();t.sp=Math.m
 const full=()=>!T().al.includes('0');
 const give1=()=>{const t=T(),miss=[];for(let i=0;i<36;i++)if(t.al[i]=='0')miss.push(i);if(!miss.length)return false;
  let i=t.ds>=3?miss[Math.random()*miss.length|0]:Math.random()*36|0;if(t.al[i]=='0'){t.al=t.al.slice(0,i)+'1'+t.al.slice(i+1);t.ds=0;t.q.push(i)}else{t.dp++;t.ds++;t.q.push(i+36)}t.q=t.q.slice(-12);return true};
-const sticker=(n=1)=>{let c=0;for(let i=num(n,0,0,20);i--;)if(!give1())c+=15;if(c){api.reward({c});setTimeout(()=>api.toast(`Альбом собран. Вместо наклейки ${api.coins(c)}`),900)}api.save();pump()};
+const sticker=(n=1)=>{let c=0;for(let i=num(n,0,0,20);i--;)if(!give1()&&!api.winter?.())c+=15;if(c){api.reward({c});setTimeout(()=>api.toast(`Альбом собран. Вместо наклейки ${api.coins(c)}`),900)}api.save();pump()};
 const setN=i=>[...T().al.slice(i*6,i*6+6)].filter(x=>x=='1').length;
 const setOk=i=>setN(i)==6&&!(T().ag>>i&1),albOk=()=>full()&&!(T().ag&64),swapOk=()=>T().dp>=5&&!full();
-const modPic=k=>{for(const a of[typeof PARK=='object'&&PARK,typeof PETS=='object'&&PETS])if(a)try{const s=a.svg('tiles.'+k);if(s?.includes?.('<svg'))return s}catch{}return''};
+const modPic=k=>{for(const a of[typeof EVART=='object'&&{svg:n=>n=='tiles.now'?EVART.svg('afisha'):''},typeof PARK=='object'&&PARK,typeof PETS=='object'&&PETS,typeof PURSEART=='object'&&PURSEART])if(a)try{const s=a.svg('tiles.'+k);if(s?.includes?.('<svg'))return s}catch{}return''};
 const more=(k,i)=>{try{const s=api.MORE.svg(k,i);if(s.includes('<svg'))return s}catch{}return''};
 const art=(s,i)=>{const a=SETS[s][1][i][0];return s==0?api.face(a,'happy','face'):s==1?api.back(a):s==2?api.doll(a):s==3?api.item(...a):more(...a)};
 const BACK=()=>more('sticker')||'<svg viewBox="0 0 96 96"><path d="M48 14l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="#ffd25e"/></svg>';
 const stick=(s,i,on=1)=>`<span class="tw-s tw-s${s}${on?'':' no'}">${on?art(s,i):BACK()}</span>`;
 // Показ новинок ждёт, пока на экране не останется открытых окон и вещей в руке
-let pt=0,free=0;const busy=()=>{const d=document.getElementById('dlg');return document.hidden||d&&!d.hidden||!!document.getElementById('ghost')};
+let pt=0,free=0;const busy=()=>{const d=document.getElementById('dlg');return document.hidden||d&&!d.hidden||!!document.querySelector('#ghost,#prz,.ev-fade')};
 const pump=()=>{if(pt)return;const f=()=>{pt=0;const t=T();if(!t.q.length&&!t.ov)return;if(busy())free=0;else if(++free>1){free=0;t.ov?over():reveal();return}pt=setTimeout(f,350)};pt=setTimeout(f,350)};
 const hold=fn=>{const t0=Date.now();return n=>{const d=Date.now()-t0;if(d>=0&&d<450)return;fn(n)}};
 const over=()=>{const t=T(),[k,m,was]=t.ov,r=sum(STEP.filter((_,i)=>m>>i&1));if(r.w&&was){delete r.w;r.c=(r.c||0)+100}
- const w=r.w;delete r.w;api.plain(`<h2>Сезон «${sname(k)}» закончился</h2><p>Всё заработанное на дороге уже у тебя: ${[any(r)&&api.rtext(r),w&&wname(w)+' в гардероб'].filter(Boolean).join(', ')}.</p><p>Впереди новая дорога.</p><button class="btn mid" data-a="0">Хорошо</button>`);
+ const w=r.w;delete r.w;api.plain(`<h2>Сезон «${sname(k)}» закончился</h2><p>Всё заработанное на дороге уже у тебя.</p>${cards(r,w)}<p style="margin-top:12px">Впереди новая дорога.</p><button class="btn mid" data-a="0">Хорошо</button>`);
  api.dlg(hold(()=>{t.ov=null;api.save();api.close();pump()}))};
 const reveal=()=>{const t=T(),q=t.q[0],n=q<36,i=q%36,s=i/6|0,[,name,txt]=SETS[s][1][i%6],k=t.q.length;
  api.plain(`<div class="tw-rev"><div class="tw-flip"><div class="tw-bk">${stick(s,i%6,0)}</div><div class="tw-fr">${stick(s,i%6)}${n?'<b>новая</b>':''}</div></div></div><h2 class="tw-c">${name}</h2><p class="tw-c">${txt}</p><p class="tw-c tw-sm">${n?`Набор «${SETS[s][0]}»: ${setN(s)} из 6${setOk(s)?'. Набор собран, забери награду в альбоме':''}`:`Такая уже есть. Повторок: ${t.dp}. За 5 выберешь любую недостающую`}.${open('album')?'':` Альбом откроется с ${LV.album} уровня.`}</p><button class="btn mid" data-a="0">${k>1?`Дальше, ещё ${k-1}`:'Хорошо'}</button>`);
@@ -141,7 +145,7 @@ const reveal=()=>{const t=T(),q=t.q[0],n=q<36,i=q%36,s=i/6|0,[,name,txt]=SETS[s]
 let counting=0,sendAt=0,listAt=0,listD=0,real=[],pairs={};
 const wait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms,Error('time')))]),rpc=(f,a,ms=8000)=>{try{return wait(Promise.resolve(api.rpc(f,a)),ms)}catch(e){return Promise.reject(e)}};
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10),utc=()=>Math.floor(Date.now()/DAY);
-const wire=w=>OWN1.test(w.dress)?{...w,dress:'own',own:w.own||[]}:w;
+const wire=q=>{const{dy,...w}=OWN1.test(q.dress)?{...q,dress:'own',own:q.own||[]}:q;if(DYR.test(dy))DYK.forEach((k,i)=>{const c=dy.slice(2*i,2*i+2);if(c!='00'&&w[k].length<10)w[k]='0'+c+w[k]});return w};
 // К образу на сервер прикладываем внешность. Старый сервер такой образ не примет: bare запоминает это, и дальше шлём без неё
 const bare={on:0},send1=w=>{const l=LOOK.now();return bare.on||LOOK.plain(l)?wire(w):{...wire(w),lk:l}};
 // Чужой образ со своей внешностью. Нет её или она незнакомая: рисуем как раньше, без неё
@@ -170,7 +174,7 @@ const tidy=w=>{for(const k of SLOTK)if(!canWear(k,w[k]))w[k]=api.WEAR[k][0][0];r
 const put=()=>{const t=T(),d=D(),w=enc(draft()),first=t.lk?.d!=d;if(waiting()||t.lk?.w==w)return;t.lk={d,w,s:0};t.df=null;if(first){pts(10);tell('put')}win();api.toast(first?'Образ на конкурсе. Итоги завтра':'Образ обновлён');sendAt=0;send();api.done();render()};
 // ---------- мои образы ----------
 const addLook=(kind,d,w,a,b)=>{const t=T(),x=`${d.toString(36)}-${kind}-${num(a,0,0,99)}-${num(b,0,0,9)}-`,e=enc(w);if(t.bk.some(y=>y.startsWith(x)&&y.endsWith('-'+e)))return;t.bk.unshift(x+'0-'+e);t.bk=t.bk.slice(0,24)};
-const look=(wear,{c=0,n=1}={})=>{if(!obj(wear))return;const w={};for(const k of SLOTK)w[k]=known(k,wear?.[k])?wear[k]:api.WEAR[k][0][0];if(okOwn(wear?.own)&&OWN1.test(w.dress))w.own=wear.own;addLook('s',D(),w,num(c,0,0,98)+1,num(n,1,1,3))};
+const look=(wear,{c=0,n=1}={})=>{if(!obj(wear))return;const w={};for(const k of SLOTK)w[k]=known(k,wear?.[k])?wear[k]:api.WEAR[k][0][0];if(okOwn(wear?.own)&&OWN1.test(w.dress))w.own=wear.own;if(DYR.test(wear.dy))w.dy=wear.dy;addLook('s',D(),w,num(c,0,0,98)+1,num(n,1,1,3))};
 const parse=e=>{const[d,k,a,b,s,...r]=e.split('-'),n=parseInt(d,36),q={e,d:n,k,a:+a,b:+b,s:+s,w:dec(r.join('-'))};q.t=k=='c'?theme(n).t:`Показ, глава ${q.a}`;q.r=k=='c'?`${q.a} место из 12`:`${q.b} ${api.plural(q.b,'звезда','звезды','звёзд')}`;q.bg=k=='c'?BG[theme(n).k]:SHOWBG[q.a-1]||'festival';return q};
 const date=d=>{const x=new Date(d*DAY);return`${x.getUTCDate()}\u00a0${MON[x.getUTCMonth()]}`};
 // Картинка: собираем один SVG только с нужными градиентами и рисуем его на холсте, подписи пишем поверх шрифтами игры
@@ -194,8 +198,8 @@ let saving=0;const savePic=async q=>{if(saving)return;saving=1;let ok=0;try{cons
 let hubY=0,hubT='',modOn=null,root=null,body=null,view='hub',slot='dress',set=0,cur='',shown=6,seenV='',seenK='';
 const nav=(v,x)=>{if(view=='hub'&&v!='hub'&&body){hubY=body.scrollTop;hubT=v}view=v;if(v=='book'&&x!=1)shown=6;if(v=='look'||v=='vote'||v=='res'){send();load();settle()}if(v=='album'&&x!=1){const i=SETS.findIndex((_,i)=>setOk(i));if(i>=0)set=i}render();(v=='hub'?body?.querySelector(`[data-tw="go:${hubT}"]`)||body?.querySelector('[data-tw]'):root?.querySelector('.tw-back'))?.focus({preventScroll:true})};
 const left=()=>{const h=((D()+1)*DAY-Date.now())/36e5;return h>=48?`${Math.floor(h/24)} дн.`:h>=1?`${Math.floor(h)} ч`:'меньше часа'};
-const tile=(k,name,st,dot)=>{const off=!open(k),t=off?`Откроется с ${LV[k]} уровня`:st;return`<button class="tw-t${off?' off':''}${dot&&!off?' dot':''}" data-tw="${off?'lock:'+k:'go:'+k}" aria-label="${name}. ${api.esc(t)}${dot&&!off?'. Есть что забрать или сделать':''}"><span class="tw-ti">${more('tiles.'+k)||modPic(k)}</span><b>${name}</b><small>${api.esc(t)}</small></button>`};
-const DOT={look:()=>open('look')&&(result()||T().lk?.d!=D()||votes().r<1),road:()=>open('road')&&freeSteps().length>0,album:()=>open('album')&&(SETS.some((_,i)=>setOk(i))||albOk()||swapOk()),gift:()=>giftOk(),fair:()=>open('fair')&&!!api.FAIR?.dot?.()};
+const tile=(k,name,st,dot)=>{const off=!open(k),t=off?`Откроется с ${LV[k]} уровня`:st;return`<button class="tw-t${off?' off':''}${dot&&!off?' dot':''}" data-tw="${off?'lock:'+k:'go:'+k}" aria-label="${name}. ${api.esc(t)}${dot&&!off?'. Есть награда':''}"><span class="tw-ti">${artOf(k)}</span><b>${name}</b><small>${api.esc(t)}</small></button>`};
+const DOT={look:()=>open('look')&&result(),road:()=>open('road')&&freeSteps().length>0,album:()=>open('album')&&(SETS.some((_,i)=>setOk(i))||albOk()||swapOk()),gift:()=>giftOk(),fair:()=>open('fair')&&!!api.FAIR?.dot?.()};
 const giftOk=()=>{const t=T(),n=L();return n>t.gd&&n!=t.gh};
 const fairSt=()=>{try{const s=api.FAIR?.tile?.();return typeof s=='string'&&s?s.replace(/<[^>]*>/g,''):'Скоро откроется'}catch{return'Скоро откроется'}};
 const lookSt=()=>{const t=T(),v=votes();return result()?'Итоги готовы':t.lk?.d!=D()?`Тема: ${theme(D()).t}`:v.r<3?`Голосование, круг ${v.r+1} из 3`:'Образ на конкурсе'};
@@ -203,10 +207,24 @@ const chip=(k,t)=>`<span class="tw-chip k-${k}">${t}</span>`;
 const board=()=>{const r=T().rs,f=folk(r.d),me={n:'Твой образ',w:dec(r.w),s:r.n,me:1},a=[...f];a.splice(r.p-1,0,me);return a.slice(0,12)};
 const OWNT={look:()=>['Образ дня',lookSt(),DOT.look()],fair:()=>['Ярмарка',fairSt(),DOT.fair()],road:()=>['Дорога сезона',`Шаг ${steps()} из 20`,DOT.road()],album:()=>['Альбом наклеек',`${[...T().al].filter(x=>x=='1').length} из 36`,DOT.album()],gift:()=>['Подарок дня',giftOk()?'Подарок ждёт':'Следующий завтра',DOT.gift()],book:()=>{const n=T().bk.length;return['Мои образы',n?`${n} ${api.plural(n,'образ','образа','образов')}`:'Пока пусто',0]}};
 const SECS=[['day','Каждый день',['gift','look']],['big','Большие события',['fair','road']],['play','Игры у моря',[]],['col','Коллекции',['album','book']]];
+// Сборные плитки: раздел города, имя и участники. Модуль может вступить и сам полем grp. Если открыт только один участник, он стоит обычной плиткой
+const GRP={wheels:['day','Колёса',['wheel','uzor','pogoda']],near:['day','Соседи',['quests','bureau']],beach:['play','Пляж',['dig','fish']],port:['play','Порт',['ship','rush','karta']],games:['play','Игры',['pairs','vykroyka']],coll:['col','Коллекции',['album','book','cups','keep','vitrina']]};
+const inGrp=k=>Object.keys(GRP).find(g=>GRP[g][2].includes(k)),grpOf=g=>GRP[g][2].filter(k=>V[k]&&open(k)),info=k=>OWNT[k]?OWNT[k]():(m=>m?[m.name,safeRun(m,'st')||'',DOT[k]()]:['','',0])(MODS.find(m=>m.id==k));
+const artOf=k=>more('tiles.'+k)||modPic(k)||(typeof ZART=='object'?ZART.svg(k):'');
+const gTile=g=>{const a=grpOf(g);if(a.length<2)return a.map(k=>tile(k,...info(k))).join('');const x=a.map(k=>[k,...info(k)]),d=x.some(q=>q[3]);
+ return`<button class="tw-t tw-gt${d?' dot':''}" data-tw="go:g-${g}" aria-label="${GRP[g][1]}. ${x.map(q=>q[1]).join(', ')}${d?'. Есть награда':''}"><span class="tw-ti">${artOf(a[0])}<span class="tw-gi">${a.slice(1).map(k=>`<i>${artOf(k)}</i>`).join('')}</span></span><b>${GRP[g][1]}</b><small>${x.map(q=>q[1].replace(' находок','').replace(' наклеек','').replace(' на память','')).join(', ')}</small></button>`};
+const secTiles=(k,ids)=>{const gs=Object.keys(GRP).filter(g=>GRP[g][0]==k).map(g=>gTile(g));return[...ids.filter(i=>!inGrp(i)&&open(i)).map(i=>tile(i,...info(i))),...MODS.filter(m=>m.sec==k&&!inGrp(m.id)&&open(m.id)).map(m=>tile(m.id,...info(m.id))),...gs].join('')};
+// «Сегодня»: до трёх строк. Сначала готовые награды, потом то, что можно закончить, потом то, чего сегодня ещё не делал
+const todo=()=>{const a=[],add=(p,k,t)=>{if(typeof t=='string'&&t)a.push([p,k,t])},t=T(),R={gift:'Подарок дня: забрать',look:'Образ дня: итоги готовы',road:'Дорога сезона: забрать награду',album:'Альбом: есть что забрать',fair:'Ярмарка: награда готова'};
+ for(const k in R)if(DOT[k]())add(0,k,R[k]);if(open('fair')&&!DOT.fair()&&api.FAIR?.can?.())add(2,'fair','Ярмарка: можно играть');if(open('look')&&!result()){if(t.lk?.d!=D())add(2,'look','Образ дня: собрать наряд');else if(votes().r<1)add(2,'look','Образ дня: проголосовать')}
+ for(const m of MODS)if(open(m.id)){const n=safeRun(m,'near'),c=safeRun(m,'can');if(DOT[m.id]())add(0,m.id,`${m.name}: ${safeRun(m,'say')||'забрать награду'}`);else if(n)add(1,m.id,typeof n=='string'?n:`${m.name}: можно закончить`);else if(c)add(2,m.id,typeof c=='string'?c:`${m.name}: ${safeRun(m,'st')||'можно заглянуть'}`)}
+ return a.sort((x,y)=>x[0]-y[0])};
+const strip=()=>{const a=todo(),n=a.length-3;return`<div class="tw-day"><h3>Сегодня</h3>${a.slice(0,3).map(([p,k,t])=>`<button data-tw="go:${k}" class="d${p}"><i aria-hidden="true"></i><span>${api.esc(t)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')||'<p>На сегодня всё. Завтра придёт новый подарок.</p>'}${n>0?'<small>Остальное ждёт на плитках ниже</small>':''}</div>`};
 const V={
-hub:()=>{season();return{p:[['hero',`<div class="tw-hero">${api.back('market')}</div><h2>Город у маяка</h2><p>Здесь праздники, соседи и маленькие находки. Заходи, когда хочется.</p>`],
- ...SECS.map(([k,name,ids])=>{const a=[...ids.map(i=>[i,...OWNT[i]()]),...MODS.filter(m=>m.sec==k).map(m=>[m.id,m.name,safeRun(m,'st')||'',DOT[m.id]()])].filter(x=>open(x[0]));return['s'+k,a.length?`<h3>${name}</h3><div class="p-tiles">${a.map(x=>tile(...x)).join('')}</div>`:'']}),
- ['soon',(a=>a.length?`<h3>Скоро откроется</h3><ul class="tw-soon">${a.map(([n,l])=>`<li><b>${n}</b><small>с ${l} уровня</small></li>`).join('')}</ul>`:'')([...Object.keys(OWNT).map(k=>[OWNT[k]()[0],LV[k]]),...MODS.map(m=>[m.name,m.lvl])].filter(x=>x[1]>lvl()).sort((a,b)=>a[1]-b[1]))]]}},
+hub:()=>{season();return{p:[['hero',QY?.open()?`${QY.hero()}<div class="tw-qh"><h2>Город у маяка</h2><button class="btn alt" data-tw="go:quay">Набережная</button></div>`:`<div class="tw-hero">${api.back('market')}</div><h2>Город у маяка</h2><p>Здесь праздники, соседи и маленькие находки. Заходи, когда хочется.</p>`],
+ ['day',strip()],
+ ...SECS.map(([k,name,ids])=>{const h=secTiles(k,ids);return['s'+k,h?`<h3>${name}</h3><div class="p-tiles">${h}</div>`:'']}),
+ ['soon',(a=>a.length?`<h3>Скоро откроется</h3><ul class="tw-soon">${a.map(([n,l])=>`<li><b>${n}</b><small>с ${l} уровня</small></li>`).join('')}</ul>`:'')([...Object.keys(OWNT).map(k=>[OWNT[k]()[0],LV[k]]),...MODS.map(m=>[m.name,m.lvl])].filter(x=>x[1]>lvl()&&x[1]>3).sort((a,b)=>a[1]-b[1]))]],end:()=>QY?.fit(body)}},
 look:()=>{if(result())return V.res();const t=T(),d=D(),th=theme(d),w=draft(),on=t.lk?.d==d,same=on&&t.lk.w==enc(w),v=votes(),lo=loan(d),fr=freshN(w,t.pv);
  const ps=api.WEAR[slot].filter(x=>canWear(slot,x[0])).map((x,i)=>[x,i]).sort((a,b)=>inTheme(b[0],th.k)-inTheme(a[0],th.k)||(inTheme(a[0],th.k)?b[0][4]-a[0][4]:0)||a[1]-b[1]).map(x=>x[0]);
  return{t:'Образ дня',p:[['theme',`<div class="tw-th k-${th.k}"><h3>«${th.t}»</h3><p>${th.m}</p><p>${chip(th.k,'Тема: '+api.THEME[th.k])} <small>За вещи в тему очки вдвойне. Новая тема через ${left()}.</small></p></div>`],
@@ -243,7 +261,7 @@ pic:()=>{const b=T().bk,i=b.indexOf(cur);if(i<0){view='book';return V.book()}con
  ['btn',`<button class="btn" data-tw="save">Сохранить картинку</button>${q.s||T().bs[0]==D()&&T().bs[1]>1?'':'<small>За первое сохранение +10 энергии</small>'}<div><button class="btn alt" data-tw="turn:-1" ${i?'':'disabled'}>Новее</button><button class="btn alt" data-tw="turn:1" ${i<b.length-1?'':'disabled'}>Старше</button></div>`]],end:()=>{const e=cur;setTimeout(()=>cur==e&&view=='pic'&&shot(q).catch(()=>{}),60)}}},
 // У ярмарки свой заголовок и своё «Назад»
 fair:()=>({p:[['fair','']]})};
-const back=()=>{const m=V[view]?.().m;if(m&&safeRun(m,'back'))return;nav(view=='vote'||view=='res'&&!result()?'look':view=='pic'?'book':'hub',1)};
+const back=()=>{const m=V[view]?.().m;if(m&&safeRun(m,'back'))return;nav(view=='vote'||view=='res'&&!result()?'look':view=='pic'?'book':(g=>g&&grpOf(g).length>1?'g-'+g:'hub')(inGrp(view)),1)};
 const head=t=>t?`<button class="tw-back" data-tw="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Назад</button><h2>${t}</h2>`:'';
 const safeView=()=>LV[view]&&!open(view)||(view=='vote'||view=='res')&&!open('look')?(view='hub'):view;
 const render=()=>{if(!root||pickd)return;safeView();let h=root.firstElementChild;if(!h?.classList.contains('tw')||body?.parentNode!==h){root.innerHTML='<div class="tw"><div class="tw-h"></div><div class="tw-b"></div></div>';h=root.firstElementChild;body=h.lastElementChild;seenK=seenV=''}
@@ -255,7 +273,7 @@ const render=()=>{if(!root||pickd)return;safeView();let h=root.firstElementChild
  if(f&&!body.contains(document.activeElement))body.querySelector(`[data-tw="${f}"]`)?.focus({preventScroll:true})};
 // ---------- действия ----------
 const A={
- go:v=>{if(v=='fair'&&!api.FAIR?.mount){api.toast('Ярмарка скоро откроется');return}nav(v)},back,lock:k=>api.toast(`Откроется с ${LV[k]} уровня`),
+ q:i=>{QY?.pick(+i);nav('quay')},go:v=>{if(v=='fair'&&!api.FAIR?.mount){api.toast('Ярмарка скоро откроется');return}nav(v)},back,lock:k=>api.toast(`Откроется с ${LV[k]} уровня`),
  slot:k=>{if(SLOTK.includes(k)){slot=k;render();const p=body.querySelector('.p-picks');if(p)p.scrollTop=0}},
  wear:x=>{const t=T();if(!canWear(slot,x)||result())return;const w=draft();w[slot]=x;t.df={d:D(),w:enc(sew(w))};api.beep(520);api.save();render()},
  put,vote:i=>vote(+i),
@@ -279,11 +297,14 @@ const on=(ev,x)=>{const t=T();if(ev!='enter')tell(ev,x);
  else if(ev=='lk'){if(t.lk){t.lk.s=0;sendAt=0}}else if(ev=='day')pts(10);else if(ev=='scene')pts(5);
  else if(ev=='show'){const d=D();if(d>t.sh&&d!=t.hi){t.sh=d;pts(20)}if(obj(x?.wear))look(x.wear,x)}
  else if(ev=='enter'&&!['vb','vr','vw','vs','va'].includes(x?.v??x?.tab??x)){view='hub';seenV='';hubY=0;send();render()}};
-const tick=()=>{const t=T();season();for(const m of MODS)safeRun(m,'tick');if(t.rs?.q&&root&&root.offsetParent!==null)recount();if(t.q.length||t.ov)pump();send();const l=t.lk;if(result()&&toldD!=(l?.d||t.rs?.d)){toldD=l?.d||t.rs.d;if(root?.offsetParent==null||view=='hub')setTimeout(()=>api.toast('Итоги «Образа дня» готовы, загляни в Город'),1500)}
- if(root&&root.offsetParent!==null){const s=[t.m,L(),left(),lvl(),view=='hub'&&[fairSt(),...MODS.map(m=>safeRun(m,'st')+'|'+safeRun(m,'dot'))]].join();if(sig!=s){sig=s;if(view=='look'||view=='res')settle();if(view!='fair'&&!V[view]?.().m)render()}}};
+// Об итогах говорим, когда игрок не в Городе и ничего не открыто. В Городе их видно и так
+const tellRes=d=>{if(!result()||toldD==d)return;const away=()=>root?.offsetParent==null,ok=()=>away()&&!busy()&&!document.getElementById('evo');if(!away())toldD=d;else if(ok()){toldD=d;setTimeout(()=>{if(ok())api.toast('Итоги «Образа дня» готовы, загляни в Город');else if(away())toldD=0},1500)}};
+const tick=()=>{const t=T();season();for(const m of MODS)safeRun(m,'tick');if(t.rs?.q&&root&&root.offsetParent!==null)recount();if(t.q.length||t.ov)pump();send();const l=t.lk;tellRes(l?.d||t.rs?.d)
+ if(root&&root.offsetParent!==null){const s=[t.m,L(),left(),lvl(),/^(hub|g-)/.test(view)&&[todo().join(),fairSt(),...MODS.map(m=>safeRun(m,'st')+'|'+safeRun(m,'dot'))]].join();if(sig!=s){sig=s;if(view=='look'||view=='res')settle();if(view!='fair'&&!V[view]?.().m)render()}}};
 // Библиотека для модулей
 const lib={faced,guest,send1,bare,D,L,seed,hash,mix,num,obj,arr,pay,got,rText,rIcons,sum,pts,date,MON,FOLK,SLOTK,enc,dec,safe,wire,mine,sew,known,piece,inTheme,wearPic,shop,dress,rpc,utc,iso,calm,busy,hold,OWN1};
-const add=m=>{if(!m?.id||V[m.id])return;MODS.push(m);LV[m.id]=m.lvl;DOT[m.id]=()=>open(m.id)&&!!safeRun(m,'dot');V[m.id]=()=>({t:m.name,c:'mod',m,p:[['mod-'+m.id,'']]})};
+let QY=null;const add=m=>{if(Array.isArray(m)){m.forEach(add);return}if(m?.m&&m.hero){QY=m;m=m.m}if(!m?.id||V[m.id])return;MODS.push(m);LV[m.id]=m.lvl;if(m.ok)OK[m.id]=()=>safeRun(m,'ok');if(GRP[m.grp]&&!GRP[m.grp][2].includes(m.id))GRP[m.grp][2].push(m.id);DOT[m.id]=()=>open(m.id)&&!!safeRun(m,'dot');V[m.id]=()=>({t:m.name,c:'mod',m,p:[['mod-'+m.id,'']]})};
+for(const g in GRP)V['g-'+g]=()=>{const a=grpOf(g);return{t:GRP[g][1],c:'grp',p:[['tiles p-g',a.map(k=>tile(k,...info(k))).join('')]]}};
 return{on,tick,sticker,T:lib,add,stk,look:(w,x)=>{look(w,x);api.save()},
  mount:el=>{if(root!==el){root?.removeEventListener('click',click);root=el;body=null;el.addEventListener('click',click)}render()},
  html:()=>{safeView();const v=V[view](),c=v.c||view;return`<div class="tw"><div class="tw-h"${v.t?'':' hidden'}>${head(v.t)}</div><div class="tw-b tw-${c}">${v.p.map(p=>`<div class="tw-p p-${p[0]}">${p[1]}</div>`).join('')}</div></div>`},

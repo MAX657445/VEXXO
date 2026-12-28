@@ -180,7 +180,8 @@ return{id:'gala',name:'Гранд-показ',lvl:LVL,sec:'big',on(ev){if(ev=='l
  tick(){if(api.lvl<LVL)return;sync();settle();send();if(root?.isConnected&&root.offsetParent&&!sig.startsWith(D()+','))draw()},
  st(){const t=sync();if(due(t))return ready()?'Итоги готовы':'Жюри считает голоса';if(ready())return'Итоги готовы';if(shut())return'Новый показ '+date(day1(now()+1));const n=placed(t),l=left(),e=l>1?'ещё '+days(l):'последний день';return n?`Выходы: ${n} из 3, ${e}`:`Собери 3 выхода, ${e}`},
  // Точка: готовы итоги или сегодня ещё не заходили, а дело есть
- dot(){const t=sync();return ready()||t.o!=D()&&(!shut()&&!due(t)&&placed(t)<3||votes()[1]<PAIRS)},
+ dot(){sync();return!!ready()},
+ can(){const t=sync();return ready()||t.o!=D()&&(!shut()&&!due(t)&&placed(t)<3||votes()[1]<PAIRS)},
  // Для «Назад» в шапке: true, если вернулись на сцену внутри показа
  back(){if(!root||view=='main'||view=='res'&&ready())return false;go('main');return true},
  mount(el){if(root!==el){root=el;view='main';shownV='';mainY=0;fresh=-1;if(!el._gl){el._gl=1;el.addEventListener('click',click)}const t=sync();if(t.o!=D()){t.o=D();api.save()}load();settle();send();peek()}draw()},

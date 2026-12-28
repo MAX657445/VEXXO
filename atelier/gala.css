@@ -26,7 +26,7 @@
 .gl-x.on .gl-fig{background:radial-gradient(ellipse 56% 8% at 50% calc(100% - 20px),var(--g1),#0000)}
 .gl-x:not(.on) .gl-fig svg{filter:brightness(0);opacity:.5}
 .gl-x.new .gl-fig{animation:gl-in .8s .55s cubic-bezier(.2,1.3,.4,1) both}@keyframes gl-in{0%{transform:translateY(40px) scale(.7);opacity:0}}
-.gl-pl{flex:1;margin-top:13px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;border-radius:14px;background:#fff;text-align:center;line-height:1.15;box-shadow:0 3px 0 #07333b2e}
+.gl-pl{flex:1;margin-top:13px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;border-radius:14px;background:#fff;text-align:center;line-height:1.15;box-shadow:0 3px 0 #1a0d4c2e}
 .gl-pl b{font-size:14px;flex:1;display:grid;align-items:center}.gl-pl .tw-chip{font-size:13px;padding:1px 9px}
 .gl-pl strong{font:400 18px/1.3 "Yeseva One",Georgia,serif;color:#8a2f22;min-height:28px;display:grid;align-items:center}.gl-pl em{font-style:normal;font-size:14px;font-weight:800;line-height:28px;border-radius:10px;padding:0 10px;background:var(--coral);color:#3a0a04}
 .gl-lamps{position:absolute;left:10px;right:10px;top:calc(var(--h) - 7px);display:flex;justify-content:space-between;pointer-events:none}
@@ -45,7 +45,7 @@
 .gl-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .gl-set>div{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2;background:#fff;border-radius:14px;padding:5px 3px 8px}
 .gl-set span{position:relative;display:block;width:100%;height:78px;border-radius:10px;background:linear-gradient(#cfe5ee,#7fa9bd);margin-bottom:5px}.gl-set span>svg{width:100%;height:100%;border-radius:10px}
-.gl-set .got{background:#fff3c4;box-shadow:inset 0 0 0 2px #e9b545}.gl-set b{font-size:14px}.gl-set small{color:#33585c}
+.gl-set .got{background:#fff3c4;box-shadow:inset 0 0 0 2px #e9b545}.gl-set b{font-size:14px}.gl-set small{color:#54487a}
 .gl-set i,.gl-p-tabs button i{position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#0b7a56;border:2px solid #fff}
 /* Жюри, награды, полка */
 .gl-vb{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 12px;border-left:8px solid var(--mint)}.gl-vb p{flex:1;margin:0;font-size:15px}.gl-vb b{display:block}.gl-vb.done{background:#d3e9e2}
@@ -66,13 +66,13 @@
 .gl-p-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.gl-p-slots button{min-height:44px;border-radius:12px;background:#fff;font-weight:800;font-size:14px;letter-spacing:-.2px}
 .gl-doll{border-radius:18px;padding:8px 2px;background:linear-gradient(var(--g1),var(--g2))}.gl-ed .gl-doll{position:sticky;top:0}.gl-doll svg{width:100%;height:clamp(200px,calc(100vh - 502px),380px)}
 .gl-p-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;align-content:start}
-.gl-w{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff;border-radius:14px;padding:4px 4px 7px;text-align:center;line-height:1.15;box-shadow:inset 0 0 0 2px #cfe2dc}
+.gl-w{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff;border-radius:14px;padding:4px 4px 7px;text-align:center;line-height:1.15;box-shadow:inset 0 0 0 2px #dccff5}
 .gl-w>span{width:100%;height:84px;border-radius:11px;overflow:hidden;background:linear-gradient(#c9ebe4,#86c2ba)}.gl-w svg{width:100%;height:100%}
-.gl-w b{font-size:14px;overflow-wrap:anywhere}.gl-w small{color:#33585c;line-height:1.2}.gl-w .in{background:var(--kc);color:#fff;border-radius:8px;padding:1px 7px;font-weight:800}.gl-w .gl-rp{color:#8a2f22;font-weight:800}
+.gl-w b{font-size:14px;overflow-wrap:anywhere}.gl-w small{color:#54487a;line-height:1.2}.gl-w .in{background:var(--kc);color:#fff;border-radius:8px;padding:1px 7px;font-weight:800}.gl-w .gl-rp{color:#8a2f22;font-weight:800}
 .gl-w em{position:absolute;left:4px;right:4px;top:4px;font-style:normal;font-size:13px;font-weight:800;line-height:1.35;background:var(--sun);border-radius:10px}
 .gl-w.on{background:#fff3c4;box-shadow:inset 0 0 0 3px #b77a10}
-.gl-p-foot{position:sticky;bottom:-20px;z-index:1;background:var(--foam);padding:6px 0 10px;box-shadow:0 -8px 10px -6px #07333b2b;text-align:center}.gl .gl-p-foot p{margin:0 0 5px}.gl-p-foot .btn{width:100%}.gl-p-foot span{color:#8a2f22}
-.gl-p-note{padding-bottom:20px;color:#33585c}
+.gl-p-foot{position:sticky;bottom:-20px;z-index:1;background:var(--foam);padding:6px 0 10px;box-shadow:0 -8px 10px -6px #1a0d4c2b;text-align:center}.gl .gl-p-foot p{margin:0 0 5px}.gl-p-foot .btn{width:100%}.gl-p-foot span{color:#8a2f22}
+.gl-p-note{padding-bottom:20px;color:#54487a}
 /* Жюри */
 .gl-p-q{text-align:center;margin:8px auto}.gl-vote .gl-p-tabs{gap:12px}.gl-vote .gl-p-tabs small{margin-left:auto;font-weight:800}
 .gl-p-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:clamp(220px,calc(100vh - 356px),500px)}
@@ -80,16 +80,16 @@
 .gl-p-done{text-align:center}.gl-p-done .gl-doll{max-width:210px;margin:12px auto}.gl-wait .gl-doll{max-width:230px;margin:12px auto}
 /* Итоги */
 .gl-p-head{text-align:center}
-.gl-place{display:flex;justify-content:center;align-items:center;gap:12px}.gl-place svg{width:96px;height:96px;filter:drop-shadow(0 4px 4px #07333b44)}.gl .gl-place p{font-size:19px;font-weight:800;margin:0}.gl-place b{font:400 58px/1 "Yeseva One",Georgia,serif;color:#8a2f22;vertical-align:-6px;margin-right:4px}
+.gl-place{display:flex;justify-content:center;align-items:center;gap:12px}.gl-place svg{width:96px;height:96px;filter:drop-shadow(0 4px 4px #1a0d4c44)}.gl .gl-place p{font-size:19px;font-weight:800;margin:0}.gl-place b{font:400 58px/1 "Yeseva One",Georgia,serif;color:#8a2f22;vertical-align:-6px;margin-right:4px}
 .gl-show .gl-fig{animation:gl-in .7s cubic-bezier(.2,1.3,.4,1) both;animation-delay:.9s}.gl-show .gl-x:nth-child(2) .gl-fig{animation-delay:1.3s}.gl-show .gl-x:nth-child(3) .gl-fig{animation-delay:1.7s}
 .gl-show strong{animation:gl-pt .5s 1.3s both}.gl-show .gl-x:nth-child(2) strong{animation-delay:1.7s}.gl-show .gl-x:nth-child(3) strong{animation-delay:2.1s}@keyframes gl-pt{0%{opacity:0;transform:scale(2)}}
 .gl-late{animation:gl-pt .6s 2.5s both}.gl-res{overflow-x:clip;margin:0 -8px;padding:0 8px}
-.gl-sm{list-style:none;max-width:420px;margin:8px auto 0;padding:4px 14px;background:#fff;border-radius:14px;font-size:15px}.gl-sm li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:2px dotted #cfe2dc}.gl-sm li:last-child{border:0;font-weight:800}
+.gl-sm{list-style:none;max-width:420px;margin:8px auto 0;padding:4px 14px;background:#fff;border-radius:14px;font-size:15px}.gl-sm li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:2px dotted #dccff5}.gl-sm li:last-child{border:0;font-weight:800}
 .gl-p-prize{text-align:center}.gl-p-prize .row{flex-direction:column;gap:6px;text-align:center}.tw .gl-p-prize .row>span:not(.tw-ri){flex:none}.gl-p-prize .tw-ri,.gl-p-prize .ri{justify-content:center}.gl-p-prize .btn{min-width:220px}
 .gl-pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}
-.gl-pod button{display:flex;flex-direction:column;text-align:center;line-height:1.15;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 3px 0 #07333b2e}.gl-pod span{padding:6px 0 0;background:linear-gradient(#dff0ea,#9fcfc6)}.gl-pod svg{width:100%;height:min(24vh,175px)}.gl-pod .p1 svg{height:min(30vh,215px)}.gl-pod .p1 span{background:linear-gradient(#fff0b8,#ffd25e)}
+.gl-pod button{display:flex;flex-direction:column;text-align:center;line-height:1.15;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 3px 0 #1a0d4c2e}.gl-pod span{padding:6px 0 0;background:linear-gradient(#dff0ea,#9fcfc6)}.gl-pod svg{width:100%;height:min(24vh,175px)}.gl-pod .p1 svg{height:min(30vh,215px)}.gl-pod .p1 span{background:linear-gradient(#fff0b8,#ffd25e)}
 .gl-pod button b{font:400 21px/1.1 "Yeseva One",Georgia,serif;color:#8a4f12;margin-top:5px}.gl-pod small{font-size:14px;padding:0 4px 8px;min-height:42px}.gl-pod .me{background:var(--sun)}
-.gl-ol{list-style:none;margin:0;padding:0;border-radius:14px;overflow:hidden}.gl-ol button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;background:#fff;font-size:15px;text-align:left}.gl-ol li+li{border-top:2px solid var(--foam)}.gl-ol i{width:22px;font-style:normal;font-weight:800;color:#33585c}.gl-ol span{flex:1}.gl-ol .me button{background:#ffe59b;font-weight:800}.gl-ol button:focus-visible{outline-offset:-3px}
+.gl-ol{list-style:none;margin:0;padding:0;border-radius:14px;overflow:hidden}.gl-ol button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;background:#fff;font-size:15px;text-align:left}.gl-ol li+li{border-top:2px solid var(--foam)}.gl-ol i{width:22px;font-style:normal;font-weight:800;color:#54487a}.gl-ol span{flex:1}.gl-ol .me button{background:#ffe59b;font-weight:800}.gl-ol button:focus-visible{outline-offset:-3px}
 /* Окна */
 .gl-got{width:170px;height:170px;margin:0 auto 14px;border-radius:50%;padding:22px;background:repeating-conic-gradient(#ffe9a8 0 12deg,#fff6dc 12deg 24deg)}.gl-got span{display:block;height:100%;border-radius:50%;overflow:hidden;background:linear-gradient(#cfe5ee,#7fa9bd);border:4px solid #f2c14e;animation:pop .5s}.gl-got svg{width:100%;height:100%}
 .gl-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}.gl-trio figure{margin:0;text-align:center;font-size:14px;line-height:1.2;font-weight:800}.gl-trio span{display:block;border-radius:14px;padding:6px 0;margin-bottom:5px;background:linear-gradient(var(--g1),var(--g2))}.gl-trio svg{width:100%;height:min(40vh,280px)}

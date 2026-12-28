@@ -211,7 +211,8 @@ return{id:'wheel',name:'Колесо маяка',lvl:4,sec:'day',
  // Поворот, который прервала перезагрузка, выдаём, как только игра свободна
  tick(){const t=day();if(sp){if(performance.now()-sp.on>9e3)land()}else if(t.p&&!T.busy())finish();else if(vis()&&sig!=mark()&&!dr)draw()},
  st(){const t=day();return ready(0)?t.f?'Второй поворот ждёт':'Бесплатный поворот ждёт':ready(1)?`Золотых жетонов: ${gk()}`:task()?'Образ ждёт у зеркала':ready(2)?'Новое задание стиля':!t.b?`Второй поворот: ${t.o} из ${NEED}`:t.d>T.L()?`Новый поворот ${T.date(t.d+1)}`:'Завтра новый поворот'},
- dot:()=>ready(0)||ready(1)||ready(2)&&!task(),
+ dot:()=>!!ready(0),say:()=>day().f?'второй поворот ждёт':'бесплатный поворот ждёт',
+ can:()=>ready(0)||ready(1)||ready(2)&&!task(),
  mount(el){if(box!==el||!el._wh){letGo();box=el;if(!el._wh){el._wh=1;el.innerHTML=HTML;el.addEventListener('click',click);el.addEventListener('pointerdown',down)}ang=[];res=null;again=0;tab=-1;shown=''}draw()},
  leave(){letGo();cancelAnimationFrame(raf);cancelAnimationFrame(cfr);sp=null;res=null;box=null;tab=-1}};
 };

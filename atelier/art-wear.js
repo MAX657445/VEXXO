@@ -26,6 +26,8 @@ const C=(x,y,r,f,x2='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${x2}
 const E=(x,y,a,b,f,x2='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${x2}/>`;
 const op=o=>`opacity="${o}"`;
 const clip=(n,b)=>`<g clip-path="${U(n)}">${b}</g>`;
+// Метки для красильни (purse.js): где в готовой кукле платье d, шляпа h, обувь s и как вещь зовут. Списки пополняются как обычно
+const MARK=(k,b)=>b?`<!--${k}-->${b}<!--/-->`:b,marked=(k,o)=>new Proxy(o,{get:(t,n)=>typeof t[n]=='string'?MARK(k+':'+n,t[n]):t[n]}),MARKD=(d,n,k='d:'+n)=>({...d,back:d.back&&(()=>MARK(k,d.back())),body:()=>MARK(k,d.body()),sleeves:()=>MARK(k,d.sleeves()),over:d.over&&(()=>MARK(k,d.over()))});
 const r1=v=>Math.round(v*10)/10;
 // складки: [x верха, y верха, x низа, y низа, полуширина]; широкий мягкий тон и узкая сердцевина
 const foldD=(a,m)=>a.map(([x,y,X,Y,w],i)=>{const W=w*m,dx=X-x,dy=Y-y,z=(i%2?-1:1)*w*.75,p=(k,t,o)=>`${r1(x+dx*k+o)} ${r1(y+dy*t)}`;
@@ -177,7 +179,7 @@ const FREK=[[128.4,141.6,.75],[132,143.4,.8],[135.6,141.2,.7],[139.4,143.6,.65],
 const SHOEB='M129.4 588C126 594 119 600 116.4 605C113 612 121 616 131 614.6C141 613 148 606 148.6 597L147.8 588C146 598 142 602 136 602C130.6 602 128.4 597 129.4 588Z';
 const pump=(f,dk,extra)=>P('M117 607C113 612 121 616.6 131 615C141 613.4 148 606 148.8 598L149 603C147 612 140 617.6 131 618.6C120 619.6 112 614 117 607Z',dk)
  +P('M129.4 588C126 594 119 600 116.4 605C113 612 121 616 131 614.6C141 613 148 606 148.6 597L147.8 588C146 598 142 602 136 602C130.6 602 128.4 597 129.4 588Z',f)+L('M129 592C126 597 121 601 118 606',LIT,1.6,op(.85))+extra;
-const SHOE={
+const SHOE=marked('s',{
  plain:pump(U('shBrown'),'#3c2219',L('M129 594Q138 590 148 594','#8a5230',4.4)+L('M129 592.6Q138 588.6 147.6 592.6','#d99a68',1)+C(146.4,594,1.8,'#ffd25e')+L('M120 607Q127 610 134 608','#e8b98a',1,'stroke-dasharray="2 2"')),
  wave:pump(U('shBlue'),'#e4f5f0',L('M117 608Q121 602 125 607T133 607T141 603T148 597','#e4f5f0',2)+P('M126 603C124 596 130 592 134 596C137 599 133 603 130.6 600.6C134 607 141 604 143 598C143 606 134 611 126 603Z','#f3fffb')),
  heat:pump(U('shRed'),'#5c1228',P('M118 608C121 604 121 601 124 598C124 602 127 602 128 597C130 602 134 602 135 598C137 603 141 602 142 598C144 602 143 606 139 609C132 613.6 122 613.6 118 608Z','#ffb03f')+P('M122 609C125 606 126 605 127 603C129 606 133 606 134 603C136 606 138 605 137 608C132 611.4 126 611.6 122 609Z','#fff0a8')),
@@ -185,7 +187,7 @@ const SHOE={
   +L('M132 566L142 571M132 573L142 578M131 580L142 585M129 588L139 592M142 566L132 571M142 573L132 578M142 580L131 585','#3f8fb8',1.3)+P('M126 552C126 546 152 546 152 552C154 560 124 560 126 552Z','#ffffff')+L('M129 556Q139 560 150 555','#a9c7da',1.6)
   +L('M123 612V617M141 609V615','#7d97a8',3)+L('M112 616Q113 620 119 620L140 619Q147 618 150 611','#cfe2ec',2.8)+L('M114 618L140 617.4','#ffffff',1),
  leaf:pump(U('shLeaf'),'#4d2b1e',leaves([[137,592,20,6.6,40],[133,594,15,5,86]],'#d7e58a','#5f8440',.9)+dots([[136,593,2.4],[140,595,2]],'#d8433b')),
-};
+});
 // ---------- причёски ----------
 const HD='@hd',HL='@hl';
 const blobs=a=>a.map(([x,y,r])=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`).join('');
@@ -249,7 +251,7 @@ const HAIR={
 
 // ---------- шляпы ----------
 const SHADE=inside('head',P('M106 94H194V108Q150 126 106 110Z','#4a1c22',op(.38)));
-const HAT={
+const HAT=marked('h',{
  none:'',
  cap:SHADE+P('M108 92C92 76 108 54 150 53C194 53 210 74 192 92Q150 104 108 92Z',U('white'))+P('M150 53C194 53 210 74 192 92Q176 97 160 98C182 88 180 64 150 53Z','#6f9dac',op(.4))+L('M106 78C108 64 128 57 150 56',LIT,2.4,op(.9))+L('M118 84Q122 72 134 66M182 84Q180 74 172 68M150 88Q152 76 148 64','#8fb2bb',1.6,op(.6))
   +P('M111 90Q150 103 189 90L187 104Q150 116 113 104Z',U('teal'))+L('M112 93Q150 106 188 93','#7fd0d4',1.4,op(.8))
@@ -286,7 +288,7 @@ const HAT={
   +L('M112 97C122 86 127 76 128 70M122 70C131 61 135 54 136 50M132 48C142 38 147 26 157 16','#d8e99a',2,op(.75))+L('M136 92L139 80M150 96V82M164 92L160 80M142 68L145 58M156 68L154 58M150 46L153 34','#a8d28a',1.6,op(.55))
   +leaves([[130,103,20,6,120],[128,104,17,5,70]],'#8fbf6a','#2c5f41',.8)+dots([[128,103,4],[135,106,3.6],[129,110,3.4]],'#d8433b')+dots([[127,101.6,1.2],[134,104.6,1.1],[128,108.8,1]],'#ffc6b4')
   +P('M178 15C186 13 191 20 188 29C186 34 181 35 178 31C174 25 173 17 178 15Z',U('bark'))+L('M176 20L187 21M175.6 25L187.6 26M178 30L186 30.6M181 15L179 32M185 17L184 33','#e0b184',1,op(.7)),
-};
+});
 
 // ---------- украшения ----------
 const chain=(c,w=1.4)=>L('M135 184C138 202 146 211 151 213C156 211 163 201 166 182',c,w);
@@ -867,7 +869,7 @@ const PALE=[1,10,11],toned={},tone=l=>toned[l]??=(()=>{const[s,,,h,p]=l,[e,f]=LO
 const dye=(t,l)=>{const c=tone(l);return t.replace(/@([a-z][a-z1-9])|url\(#aw-(skinD?|wrist|hand|blush|shS|hair[DBF]|lock)\)/g,(q,m,g)=>{if(m)return c[m];const n=HAND.includes(g)?l[0]:l[3];return n?`url(#aw-${g}-${n})`:q})};
 // w.lk: чья внешность. Нет поля: своя, та что выбрана в «Зеркале»
 const doll=(w={})=>{w=w||{};const l=w.lk===undefined?LOOK.now():LOOK.fix(w.lk)||LOOK.ZERO;
- const ow=w.dress==='own'?ownKey(w.own):null,dr=ow?'own'+ow.map(v=>v??'n').join(''):pick('dress',w.dress,'work'),hr=pick('hair',w.hair,'curls'),hat=pick('hat',w.hat,'none'),nk=pick('neck',w.neck,'none'),s=pick('shoe',w.shoe,'plain'),open=OPEN.includes(hat),on=hat!='none'&&!open,low=on||TALL.includes(hat),d=ow?ownDress(ow):DRESS[dr],h=HAIR[hr];
+ const ow=w.dress==='own'?ownKey(w.own):null,dr=ow?'own'+ow.map(v=>v??'n').join(''):pick('dress',w.dress,'work'),hr=pick('hair',w.hair,'curls'),hat=pick('hat',w.hat,'none'),nk=pick('neck',w.neck,'none'),s=pick('shoe',w.shoe,'plain'),open=OPEN.includes(hat),on=hat!='none'&&!open,low=on||TALL.includes(hat),d=MARKD(ow?ownDress(ow):DRESS[dr],ow?'own'+ow[0]:dr),h=HAIR[hr];
  const under=b=>on?inside('hatfree',b):b,over=h.over?kept('ho'+hr,h.over):'',ear=EAR[nk]||'';
  return dye(`<svg viewBox="0 0 300 640" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`
   +E(164,612,108,16,U('ground'))

@@ -131,7 +131,8 @@ return{id:'ship',name:'Корабль в порту',lvl:LVL,sec:'play',on(){},
  tick(){if(api.lvl<LVL)return;const s=sync();if(K.seen(root)&&sign(s,ready(s))!=sig)render()},
  st(){if(api.lvl<LVL)return'';const s=sync(),c=on(s);return s.m>=NEED?'Пять марок: забери жетон':s.t?`${name(s.n)} через ${left(wait(s))}`:c==6?'Можно поднимать якорь':`На борту ящиков: ${c} из 6`},
  // Точка гаснет, если игрок уже видел готовые ящики и решил подождать
- dot(){if(api.lvl<LVL)return false;const s=sync(),m=ready(s);seen&=m;return s.m>=NEED||!s.t&&(!!s.u||s.d==ALL||s.k.some((k,i)=>m>>i&1&&!(seen>>i&1)&&!K.also(parse(k))))},
+ dot(){return api.lvl>=LVL&&sync().m>=NEED},
+ can(){if(api.lvl<LVL)return false;const s=sync(),m=ready(s);seen&=m;return s.m>=NEED||!s.t&&(!!s.u||s.d==ALL||s.k.some((k,i)=>m>>i&1&&!(seen>>i&1)&&!K.also(parse(k))))},
  mount(el){if(!el._pt){el._pt=1;el.classList.add('pt');el.innerHTML=SKEL;el.addEventListener('click',click);cls=anim='';look=0;fresh=sel=-1}root=el;render()},
  leave(){clearTimeout(timer);anim=cls='';look=0;fresh=sel=-1;root=null}}};
 
@@ -208,7 +209,9 @@ return{id:'rush',name:'Курьер',lvl:LVL,sec:'play',
   // Вещь для просьбы появилась на столе: подсказать один раз
   else if(s.t&&told!=s.t&&has(s)&&!T.busy()){told=s.t;api.toast(`${ASK[s.w][1]} ждёт, и вещь уже есть. Загляни в Город`)}},
  st(){if(api.lvl<LVL)return'';const s=sync();return due(s).length?'Награда за серию ждёт':s.q?s.t?has(s)?`Можно нести, ещё ${left(rest(s))}`:`Осталось ${left(rest(s))}`:`Срочная просьба: ${ASK[s.w][1]}`:s.c>=DAYS?'Завтра будут новые просьбы':`Новая просьба: через ${zak(togo(s))}`},
- dot(){if(api.lvl<LVL)return false;const s=sync();return due(s).length>0||!!s.q&&(s.t?has(s):!!s.u)},
+ dot(){return api.lvl>=LVL&&due(sync()).length>0},
+ near(){if(api.lvl<LVL)return'';const s=sync();return s.q&&s.t&&has(s)?'Курьер: вещи собраны, можно отдать':''},
+ can(){if(api.lvl<LVL)return false;const s=sync();return due(s).length>0||!!s.q&&(s.t?has(s):!!s.u)},
  mount(el){if(!el._pt){el._pt=1;el.classList.add('pt');el.innerHTML=SKEL;el.addEventListener('click',click);run=0}root=el;render()},
  leave(){clearTimeout(timer);run=0;root=null}}};
 return{SHIP,RUSH}})();

@@ -2,7 +2,7 @@
 const {SHIP,RUSH}=(()=>{
 const HOUR=36e5,MIN=6e4;
 // Цена вещи в порту: выгоднее продажи, скромнее заказа. Уровни 2..6: 6, 9, 16, 31, 60 монет
-const price=q=>q.reduce((a,[,l])=>a+2+Math.round(.9*2**l),0),xpOf=q=>1+q.reduce((a,[,l])=>a+l,0);
+const price=q=>q.reduce((a,[,l])=>a+2+Math.round(.6*2**l),0),xpOf=q=>1+q.reduce((a,[,l])=>a+l,0);
 const parse=s=>typeof s=='string'&&/^([fjhsl][1-9]){1,2}$/.test(s)?s.match(/../g).map(x=>[x[0],+x[1]]):null,code=q=>q.map(x=>x.join('')).join('');
 const low=t=>t[0].toLowerCase()+t.slice(1),cap=t=>t[0].toUpperCase()+t.slice(1);
 const left=ms=>{const m=Math.max(1,Math.ceil(ms/MIN));return m<60?`${m} мин`:`${m/60|0} ч${m%60?` ${m%60} мин`:''}`};

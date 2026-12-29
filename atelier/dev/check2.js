@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),R=path.join(__dirname,'..'),c=vm.createContext({});let bad=0,max=0,lines=0,chars=0;const no=(...a)=>{bad++;if(bad<40)console.log('ОШИБКА',...a)};
 const rd=f=>fs.readFileSync(path.join(R,f),'utf8'),get=x=>vm.runInContext(x,c);for(const f of ['art-look.js','plot1.js','plot2.js','plot3.js','side.js','part2.js','part3.js'])vm.runInContext(rd(f),c,{filename:f});
 const isle=rd('art-isle.js'),ppl=rd('art-people.js').match(/const WHO=\{.*/)[0]+rd('art-people2.js').match(/const WHO2=\{.*/)[0]+isle.match(/const WHO4=\{.*/)[0],WHO=[...ppl.matchAll(/(\w+):\{n:/g)].map(m=>m[1]).concat('mika','nora');
-const sc=rd('art-scenes.js')+rd('art-scenes2.js')+isle,used=new Set(),BG=w=>{used.add(w);return['archive','yard','room'].includes(w)||new RegExp('SC\\.'+w+'\\s*=').test(sc)},MOOD=['calm','happy','worried','surprised'];
+const sc=rd('art-scenes.js')+rd('art-scenes2.js')+isle,used=new Set(),BG=w=>{used.add(w);return['archive','yard','room'].includes(w)||new RegExp('SC\\.'+w+'\\s*=').test(sc)},MOOD=['calm','happy','worried','surprised','sad','scared','suspect','angry','shy','thrill'];
 const STR={know:['love_vera','vera_agata','vera_zhanna','ruta_zhanna'],coat:['knife','fork','flag','needle'],theme9:['snow','sea']},STR3={badge:['scis','light','cat'],note:['soup','socks','edge'],veld:['hard','soft'],anna:['write','wait'],vote:['dear','joke'],cake:['andr','dina','quiet'],sail:['pants','coat','signs'],theme17:['sea','fire','forest']};
 let KEYS='lev rival damir pros cass ruta zhanna warm nerve vera nora efim'.split(' '),WORDS=STR,put=new Set();
 // метки внешности {рыжая} и {веснушки|..|..}: в игре их подставляет LOOK.say

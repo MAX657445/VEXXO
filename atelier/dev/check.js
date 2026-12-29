@@ -8,7 +8,7 @@ const c=vm.createContext({console}),page=fs.readFileSync(path.join(R,'index.html
 for(const f of src.filter(f=>/^(plot\d+|part\d+|side|extras|art-[\w-]+)\.js$/.test(f)))vm.runInContext(fs.readFileSync(path.join(R,f),'utf8'),c);
 for(const f of fs.readdirSync(R))if(/^(plot|part)\d+\.js$/.test(f)&&!src.includes(f))no('файл глав не подключён в index.html',f);
 const get=(x,d)=>vm.runInContext(`typeof ${x}=='undefined'?null:${x}`,c)??d,ITEMS=get('ITEMS'),CAST={mika:1,nora:1,...get('WHO',{}),...get('WHO2',{}),...get('WHO3',{}),...get('WHO4',{})};
-const PART=[...Array(9).keys()].flatMap(i=>get('PART'+(i+2),[])),CH=[get('PLOT1'),get('PLOT2'),get('PLOT3'),...PART],LATE=[...get('LATE',[]),...get('LATE2',[]),...get('LATE3',[])],mood=['calm','happy','worried','surprised'];
+const PART=[...Array(9).keys()].flatMap(i=>get('PART'+(i+2),[])),CH=[get('PLOT1'),get('PLOT2'),get('PLOT3'),...PART],LATE=[...get('LATE',[]),...get('LATE2',[]),...get('LATE3',[])],mood=['calm','happy','worried','surprised','sad','scared','suspect','angry','shy','thrill'];
 const line=(l,w)=>{if(!l?.[0]||!l[1]||!mood.includes(l[2]))no('реплика',w,l);else if(!CAST[l[0]])no('незнакомый герой',w,l[0])};
 // ключи выбора: один ключ либо копит числа, либо хранит слово
 const keys={},walk=(q,w)=>{for(const o of q){line(o.slice(3,6),w);(keys[o[1]]??=new Set).add(typeof o[2]=='string'?'слово':'число');const n=o[6];if(n){(Array.isArray(n)?n:n.l||[]).forEach(l=>line(l,w));if(n.q)walk(n.q,w)}}},val=x=>typeof x=='function'?x({}):x;
@@ -19,6 +19,7 @@ const ids=SIDE.map(x=>x.id);if(new Set(ids).size!=ids.length)no('повтор id
 const plainT=(t,w)=>{if(/[<>"'`]/.test(t))no('в реплике заказа есть < > " \' или `',w,t)},order=(o,w)=>{const[who,need,coins,say]=o;if(!CAST[who]||!(coins>0)||!say||!need?.length||need.some(([k,l])=>!ITEMS[k]||!(l>0&&l<=ITEMS[k].length)))no('заказ',w,o);plainT(say||'',w)};
 for(const l of LATE){if(!CAST[l[0]]||!l[1])no('бесконечный заказ',l);plainT(l[1]||'','LATE')}
 const clues=[...CH.flatMap(C=>C.sc),...SIDE].map(x=>x.clue?.[0]).filter(Boolean);if(new Set(clues).size!=clues.length)no('повтор id улики',clues);
+{const A=require('vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../admin.js'),'utf8').match(/const AT=(\[\[.*?\]\]),/)[1]);CH.forEach((C,i)=>{if(JSON.stringify(A[i])!=JSON.stringify(C.at))no('admin.js: пороги сцен AT не совпали, глава '+(i+1),A[i])})}
 CH.forEach((C,i)=>{const w='глава '+(i+1),up=C.at.every((a,k)=>k?a>=C.at[k-1]:!a);if(C.at.length!=C.sc.length||!up)no(w,'at и сцены',C.at,C.sc.length);C.ord.forEach(o=>order(o,w));
  for(const k in C.inter||{})line(val(C.inter[k]),w+' inter '+k);
  C.sc.forEach((s,k)=>{const z=`${w}, сцена ${k+1}`;if(!s.h||!s.sum||!CAST[s.w])no(z,'нет h, sum или героя');const L=val(s.l);if(!L?.length)no(z,'нет реплик');L.forEach(l=>line(l,z));(val(s.aft)||[]).forEach(l=>line(l,z));if(s.q)walk(val(s.q),z);if(s.q2)walk(s.q2[1],z);if(s.show&&k<C.sc.length-1)no(z,'показ не последний');if(s.show&&typeof C.fin!='function')no(w,'нет fin')});
@@ -28,7 +29,7 @@ for(const k in keys)if(keys[k].size>1)no('ключ выбора и число, �
 // как сервер меряет сохранение: текст jsonb с пробелами после запятых и двоеточий. Он принимает до 24000 байт
 const LIM=18000,size=x=>Array.isArray(x)?2+x.reduce((a,v)=>a+size(v),0)+2*Math.max(0,x.length-1):x&&typeof x=='object'?(e=>2+e.reduce((a,[k,v])=>a+Buffer.byteLength(JSON.stringify(k))+2+size(v),0)+2*Math.max(0,e.length-1))(Object.entries(x).filter(([,v])=>v!==undefined)):Buffer.byteLength(JSON.stringify(x??null));
 // самое полное сохранение: всё пройдено, все улики, выборы и отступления, посреди сцены
-const fullest=s=>{const f=JSON.parse(JSON.stringify(s)),long=[...CH.slice(3).flatMap(C=>C.ord.map(o=>o[3])),...LATE.map(l=>l[1])].sort((a,b)=>b.length-a.length)[0];f.cap=CH.length;f.sc=99;f.done=99999;f.st=9999;f.sd=[99999,45,45];f.lr=Array(10).fill(123);f.clues=clues;f.shows=CH.map(()=>3);
+const fullest=s=>{const f=JSON.parse(JSON.stringify(s)),long=[...CH.slice(3).flatMap(C=>C.ord.map(o=>o[3])),...LATE.map(l=>l[1])].sort((a,b)=>b.length-a.length)[0];f.cap=CH.length;f.sc=99;f.done=99999;f.st=9999;f.sd=[99999,45,45];f.lr=Array(10).fill(123);f.od=2**20-1;f.cq=999;f.clues=clues;f.shows=CH.map(()=>3);
  for(const k in keys)f.ch[k]??=keys[k].has('слово')?'socksss':-99;f.was=[CH.length+':99',{...f.ch}];f.sw={...f.ch};f.pos=f.was[0]&&[f.was[0],99,1];for(const i of ids){f.side[i]=1;f.side['-'+i]=1}f.mk={...f.mk,3:[2,2,11,2,2,2],4:[2,2,14,2,2,2]};f.mi={d:99999,b:[5,5,5,5,5,5,5,5],n:99,k:999};
  f.op={m:2**19-1,d:99999,s:19};f.zk={a:11,s:'z'.repeat(11)+'a',n:'z'.repeat(12),c:'2'.repeat(12),d:99999};f.bn={m:2**24-1,c:23,d:99999,x:15};f.nb={s:'33333333',v:'22222222'};
  f.ords=[0,1,2].map(()=>({w:'zhanna',need:[['f',6],['s',6]],coins:999,say:long}));f.gs={w:'cat',need:[['f',6],['s',6]],coins:999,say:'я'.repeat(90)};f.gift=Array(12).fill('chest');

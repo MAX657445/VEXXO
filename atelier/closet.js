@@ -32,7 +32,7 @@ const CLOSET=g=>{
  const watch=e=>fillPic(e)&&(io?(io.unobserve(e),io.observe(e)):want(e));
  const resign=()=>{const s=g.doll({}),n=s+[...refs(s).values()].join('');if(n===sig)return;sig=n;sn++;if(box)box._k=null;pics.clear();defs.clear();for(const e of document.querySelectorAll('#vw [data-p]'))e._q=null};
  // ---------- состояние экрана (в сохранение не идёт) ----------
- let sec='dress',mine=0,nw=0,th='',txt='',find=0,c={};
+ let went=0,sec='dress',mine=0,nw=0,th='',txt='',find=0,c={};
  const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[«»"]/g,'').trim();
  const stem=s=>{s=norm(s);return s.length>4?s.replace(/[аеиоуыюя]$/,''):s};// «шляпа» находит и раздел «Шляпы»
  const has=x=>g.has?g.has(x):g.S.own.includes(x),pod=(k,w)=>!!g.pod?.(k,w[0]),own=(k,w)=>!w[2]||has(g.id(k,w[0])),fresh=w=>w[6]&&Date.now()/864e5<w[6]+60;
@@ -55,8 +55,8 @@ const CLOSET=g=>{
  const tile=(k,w)=>{const[x,n,,t,p]=w,e=document.createElement('button');e.className='w cl-t';e.dataset.k=k;e.dataset.x=x;e.innerHTML=`<i class="cl-p k-${t||'no'} s-${k}" data-p="${k}:${x}" aria-hidden="true"></i>${t?`<i class="cl-m t-${t}" title="${t=='*'?'Всегда в тему':'Тема: '+g.THEME[t]}">${t=='*'?STAR:ln(TI[t]||'')}</i>`:''}${p?`<i class="cl-n">${p}${STAR}</i>`:''}${pod(k,w)?`<i class="cl-pd" title="Вещь с Подиума">${CUP}</i>`:''}<b>${n}</b><em></em>`;watch(e.firstChild);return e};
  const paint=(e,k,w)=>{const[x,n,p,t,s]=w,S=g.S,o=own(k,w),on=S.wear[k]==x,tr=c.trying?.k==k&&c.trying.x==x,no=!o&&S.coins<p,f=!o&&fresh(w),q=[o,on,tr,no,f,hit(w),tr&&no?p-S.coins:0].join();if(e._s===q)return;e._s=q;
   e.className='w cl-t'+(on||tr?' on':'')+(tr?' tr':'')+(o?'':' cl-lk')+(no?' no':'')+(hit(w)?' hit':'')+(f?' nw':'');
-  const say=tr?no?`Ещё ${p-S.coins}`:`Купить ${p}`:on?'Надето':o?'Надеть':p;e.lastChild.innerHTML=(tr&&no||!on&&!o&&!tr?g.ICON.c:'')+`<span>${say}</span>`+(!o&&!tr?LOCK:'');
-  e.setAttribute('aria-label',`${n}. ${t=='*'?'Всегда в тему показа, очки: '+s:t?`Тема: ${g.THEME[t]}, очки: ${s}`:s?'Очки: '+s:'Без очков'}. ${f?'Новинка. ':''}${pod(k,w)?'С Подиума. ':''}${tr?no?`Не хватает монет: ${p-S.coins}`:`Примеряется. Купить, цена ${p}`:on?'Надето':o?'Есть, надеть':`Цена ${p}, примерить`}`);e.setAttribute('aria-pressed',on||tr)};
+  const say=tr?'Примеряется':on?'Надето':o?'Надеть':p;e.lastChild.innerHTML=(!on&&!o&&!tr?g.ICON.c:'')+`<span>${say}</span>`+(!o&&!tr?LOCK:'');
+  e.setAttribute('aria-label',`${n}. ${t=='*'?'Всегда в тему показа, очки: '+s:t?`Тема: ${g.THEME[t]}, очки: ${s}`:s?'Очки: '+s:'Без очков'}. ${f?'Новинка. ':''}${pod(k,w)?'С Подиума. ':''}${tr?'Примеряется. Купить можно кнопкой внизу':on?'Надето':o?'Есть, надеть':`Цена ${p}, примерить`}`);e.setAttribute('aria-pressed',on||tr)};
  const grid=()=>{const ks=find&&txt?K:[sec],G=[...ks.map(k=>[k,list(k)])].filter(([k,l])=>l.length),key=G.map(([k,l])=>k+':'+l.map(w=>w[0])).join('|');
   if(box._k!==key){box._k=key;io?.disconnect();for(const e of bar.querySelectorAll('[data-p]'))watch(e);const old=new Map([...box.querySelectorAll('.cl-t')].map(e=>[e.dataset.k+e.dataset.x,e])),f=document.createDocumentFragment();
    for(const[k,l]of G){if(ks.length>1){const h=document.createElement('h3');h.textContent=g.SLOTS[k];f.append(h)}const d=document.createElement('div');d.className='cl-g s-'+k;for(const w of l){const e=old.get(k+w[0]);if(e)watch(e.firstChild);d.append(e||tile(k,w))}f.append(d)}
@@ -67,7 +67,7 @@ const CLOSET=g=>{
  const put=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}};
  return{
   // какой раздел открыть при входе во вкладку
-  enter(k){if(k)sec=k;mine=nw=0;th=txt='';find=0;if(inp)inp.value='';const v=$('#vw');v.scrollTop=0},
+  enter(k){if(k&&(k=='own'||sec=='own'||!went))sec=k;went=1;txt='';find=0;if(inp)inp.value='';const v=$('#vw');v.scrollTop=0},
   get sec(){return sec},
   // o: {trying, theme, head: html над плитками, note: строка об очках, own: функция с html пошива или пусто, dot: есть шаг платья по карману}
   draw(o){c=o;if(!bar)build();const s=$('#shop');if(sec=='own'&&!o.own)sec='dress';resign();

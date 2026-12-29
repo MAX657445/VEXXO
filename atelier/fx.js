@@ -2,7 +2,7 @@
 const FX=(()=>{
  const mq=matchMedia('(prefers-reduced-motion:reduce)'),off=()=>mq.matches||document.hidden;
  const COL={f:['#ff7161','#ffd9c4'],j:['#39a9da','#e4faff'],h:['#8f6bcb','#eadcff'],s:['#c67b41','#ffe3bb'],l:['#ffb23e','#fff3b8'],e:['#4fb39a','#fff']};
- let box,n=0,lite=(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=3,seen=0;
+ let box,n=0,lite=document.documentElement.classList.contains('calm')||(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=3,seen=0;
  const mark=()=>document.documentElement.classList.toggle('lite',lite);mark();
  const layer=()=>{if(!box){box=document.createElement('div');box.id='fx';document.body.append(box)}return box};
  // Телефон не успевает: дальше вдвое меньше частиц и без мягких теней

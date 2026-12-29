@@ -165,3 +165,40 @@ html:has(.adm-page){height:auto;overflow:auto}.adm-page{height:auto;min-height:1
 #orders:has(.gst,[data-show]) .ord[data-show]>span:nth-child(2){font-size:14px;line-height:1.15}
 
 #stp b,#stp small{white-space:nowrap}@media(max-width:420px) and (max-height:680px),(max-height:520px) and (orientation:landscape){#stp{min-height:26px;margin-bottom:5px;padding:3px 9px 5px;gap:6px;font-size:13px}#stp small{font-size:12px}}
+/* Энергия: обычный запас полосой, бонусная отдельным числом */
+#en{position:relative;overflow:hidden;text-align:left}#en u{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#39b6ff,#4fd1a5)}#en em{font-style:normal;color:#a03b00;background:#ffe39a;border-radius:9px;padding:0 5px;font-size:.88em}
+.enb{display:flex;height:18px;border-radius:9px;background:linear-gradient(90deg,#d3c6ee 0 50%,#f3e3b0 50%);overflow:hidden;box-shadow:inset 0 0 0 1.5px #b9a5e6;margin-top:4px}.enb i{flex:none;background:linear-gradient(#6fd0ff,#2b9fe8)}.enb .x{background:linear-gradient(#ffd96a,#ff9d2e);margin-left:0}
+#box .enl{display:flex;justify-content:space-between;margin:2px 2px 10px;font-size:14px;font-weight:800;color:#54487a}
+#box .wy{padding:8px 12px;font-size:16px;margin-bottom:6px}.wy b{text-align:right}.wyh{font-size:18px;margin:12px 0 6px!important}
+/* Полоса покупки: появляется после примерки, под большим пальцем */
+#buy{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 0 0 2.5px var(--sun),0 8px 22px #12063f99;max-width:640px;margin:0 auto;animation:byin .22s}
+#buy>span{flex:1}#buy b{display:block;font-size:15px;line-height:1.15}#buy small{display:block;font-size:13px;line-height:1.25;color:#54487a}#buy i{font-style:normal;font-weight:800;padding:0 6px;border-radius:8px}#buy .up{background:#d6f7dc;color:#0b6b2c}#buy .dn{background:#ffe0da;color:#8a2216}
+#buy .btn{flex:none;min-height:48px;padding:0 12px}#byes{display:flex;align-items:center;gap:5px;white-space:nowrap}#byes svg{width:22px;height:22px}
+#buy.bmp{animation:bymp .4s}@keyframes byin{0%{transform:translateY(20px);opacity:0}}@keyframes bymp{30%{transform:scale(1.04)}60%{transform:scale(.98)}}#vw.byt #shop{padding-bottom:104px}
+@media(max-width:350px){#buy{gap:5px;padding:7px 7px 7px 10px}#buy .btn{padding:0 8px;font-size:14px}#buy small{font-size:12px}}
+/* Разбор образа */
+.lkc b{font-size:14px}.lkc .stars{justify-content:flex-start;margin:4px 0;gap:2px}.lkc .stars svg{width:22px;height:22px}.lkc ul{list-style:none;margin:0;padding:0}.lkc li{padding:1px 0;color:#7a2216}.lkc li.ok{color:#0b5c2c}.lkc small{display:block;margin-top:4px;font-size:13px;color:#54487a}
+/* Доска улик */
+.bd small{font-size:13px;font-weight:600;color:#54487a;line-height:1.2}
+.clh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#fff7e2;color:#4a2a10;font-weight:800;text-align:left}.clh em,.clq em{font-style:normal;font-size:13px;background:#ffd25e;border-radius:9px;padding:1px 9px;color:#4a2a10}.clh[aria-expanded=true]{background:#ffe9b5}
+.clq{position:relative;display:block;text-align:left;background:#fff7e2;border-radius:4px;padding:16px 12px 12px;font-size:15px;line-height:1.35;box-shadow:0 4px 8px #3a200d66;color:#3a2410}.clq::before,.clb>i{content:"";position:absolute;left:50%;top:-5px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb3a6,#c43f3c)}.clq:nth-of-type(odd){transform:rotate(-.6deg)}.clq:nth-of-type(even){transform:rotate(.5deg)}.clq em{display:inline-block;margin-top:7px;background:#ffd9d2;color:#8a2216}
+.clq.nw{box-shadow:0 0 0 3px var(--sun),0 4px 8px #3a200d66}.clq.nw::after{content:"новая";position:absolute;right:6px;top:-9px;padding:1px 8px;border-radius:9px;background:var(--coral);color:#3a0a04;font-size:12px;font-weight:800}
+.clb{position:relative;background:#fff7e2;border-radius:6px;padding:20px 16px 14px;box-shadow:0 0 0 8px #a9784a,0 6px 14px #3a200d66;margin:10px 8px 20px;color:#3a2410}.clb small{font-size:14px;color:#6a4a2a}.cln{display:flex;flex-wrap:wrap;gap:8px}#box .cln .btn{flex:1 1 130px;width:auto;text-align:center;margin-top:0}.cln+.cln,.cln+.btn{margin-top:10px!important}
+/* Чувства: движение и знак поверх нарисованного лица */
+#stage .who .mo{position:absolute;right:16%;top:9%;width:17%;height:17%;animation:mosg .5s backwards;filter:drop-shadow(0 2px 3px #1a0d4c80)}@keyframes mosg{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.2)}}
+.hrt{position:absolute;left:18%;top:14%;width:15%;aspect-ratio:1;animation:hrtu 1.9s ease-out forwards!important;z-index:2}.hrt svg{width:100%;height:100%}@keyframes hrtu{0%{transform:scale(.2);opacity:0}18%{transform:scale(1.25);opacity:1}35%{transform:scale(1)}75%{opacity:1}100%{transform:translateY(-70%) scale(.9);opacity:0}}
+#stage .who[data-m=sad]>.pp{animation:mosad .9s ease-out both}#stage .who[data-m=scared]>.pp{animation:moscr .5s}#stage .who[data-m=suspect]>.pp{animation:mosus .6s ease-out both}#stage .who[data-m=angry]>.pp{animation:moang .45s}#stage .who[data-m=shy]>.pp{animation:moshy 1s ease-in-out both}#stage .who[data-m=thrill]>.pp,#stage .who[data-m=surprised]>.pp{animation:mothr .6s}
+#stage .who>.pp{transform-origin:50% 100%}@keyframes mosad{to{transform:translateY(1.5%) rotate(1.2deg)}}@keyframes moscr{20%{transform:translate(-1.5%,1%)}40%{transform:translate(1.5%,0) scale(.98)}60%{transform:translate(-1%,0)}80%{transform:translate(1%,0)}}@keyframes mosus{to{transform:rotate(-2deg) scale(1.03)}}@keyframes moang{30%{transform:scale(1.05) translateY(-1%)}60%{transform:scale(.99)}}@keyframes moshy{40%{transform:rotate(2.2deg)}to{transform:rotate(1.4deg) translateY(1%)}}@keyframes mothr{30%{transform:translateY(-3%) scale(1.02)}60%{transform:none}80%{transform:translateY(-1%)}}
+.lid{transform:scaleY(0);transform-box:fill-box;transform-origin:50% 0;animation:lid 5.2s infinite 1.4s}@keyframes lid{0%,2.6%,100%{transform:scaleY(0)}.9%,1.7%{transform:scaleY(1)}}
+/* Облегчённая графика: выбирают в настройках */
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}.calm .lid{display:none}.calm :is(.snow,.fw,.lf,.lf-ray,.lf-gull){display:none!important}.calm :is(svg,img,i,span,div,button){filter:none!important;backdrop-filter:none!important}
+
+/* Самые маленькие телефоны: место отдаём столу, счётчики сжимаем */
+@media(max-width:420px) and (max-height:600px){:root{--oh:86px}#app #info{height:46px;padding-block:1px}#app #info p{max-height:44px}#app #bw{padding:1px 3px}#board.side{padding:3px}}
+@media(max-width:350px){#hud{gap:4px}#app .pill{gap:2px;padding:3px 6px 3px 3px;font-size:14px}#app .pill svg{width:20px;height:20px}#en em{padding:0 3px;font-size:12px}#app .rb{width:36px;height:36px}}
+/* Панель автора: подробности игрока, поиск, статистика */
+.fc{margin:0 0 10px;display:grid;gap:1px;border-radius:12px;overflow:hidden}.fc div{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;background:var(--foam)}.fc dt{color:#54487a}.fc dd{margin:0;font-weight:800;text-align:right}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adm-page #va input[type=search]{margin-top:10px!important;width:100%;min-height:46px;border:2px solid #9cc4ba;border-radius:12px;padding:8px 12px;font:600 16px Nunito,system-ui,sans-serif;box-sizing:border-box}
+.adm-page details{background:#fff;border-radius:14px;padding:4px 12px;margin-top:10px}.adm-page summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}.sb{display:flex;align-items:center;gap:8px;margin:0 0 6px}.sb span{flex:0 0 104px}.sb i{height:14px;border-radius:7px;background:#3f8fd8;min-width:4px}.evp{border:2px dashed #9cc4ba}
+/* Полоса покупки не закрывает ноги: фигура стоит над ней */
+#view:has(#buy:not([hidden])) #vw #doll2>svg,#view:has(#buy:not([hidden])) #vw #doll2>img{bottom:84px;max-height:calc(98% - 124px)}

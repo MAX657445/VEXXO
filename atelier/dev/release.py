@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Выпуск новой версии: python3 atelier/dev/release.py
-Проверяет совместимость со старыми сохранениями и ставит новый номер версии в index.html, admin.html и version.json.
+Проверяет совместимость со старыми сохранениями, проходит игру целиком и ставит новый номер версии в index.html, admin.html и version.json.
 После этого файлы нужно закоммитить и отправить в main: открытые игры обновятся сами примерно за минуту после публикации."""
 import json,re,subprocess,sys,time
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent
-if subprocess.run(['node',str(R/'dev'/'check.js')]).returncode: sys.exit('Выпуск остановлен: старые сохранения не проходят проверку')
+# Две проверки сразу: старые сохранения и сквозная игра с поддельным сервером. Настоящая база не нужна
+P=[(n,subprocess.Popen(['node',str(R/'dev'/n)])) for n in('check.js','check3.js')]
+bad=[n for n,p in P if p.wait()]
+if bad: sys.exit('Выпуск остановлен, не прошли: '+', '.join(bad))
 v=time.strftime('%y%m%d%H%M',time.gmtime())
 for n in('index.html','admin.html'):
     p=R/n;s=p.read_text('utf8')

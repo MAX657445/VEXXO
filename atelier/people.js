@@ -32,13 +32,15 @@ const over=(l,m)=>{const E=EYES[m]||EYES.calm,n=l[5];let o='';
   if(l[7]>1)q+=`<path d="M${X(.55)} ${R(t+.5)}Q${X(.84)} ${R(t+1.2)} ${X(.98)} ${R(t+4.4)}Q${X(1.12)} ${R(t+2.6)} ${X(1.27)} ${R(t-1.4)}Q${X(1.1)} ${R(t+1.6)} ${X(.98)} ${R(t+2.2)}Q${X(.8)} ${R(t-.5)} ${X(.55)} ${R(t+.5)}Z" fill="${c}" opacity=".93"/>`;return q}).join('');
  return o+LOOK.glasses(l[8],...EYES.gl)};
 // Герой вышел на сцену: остальные его лица подтягиваем заранее, чтобы при смене чувства не было пустого места
+// Люди острова до главы 17 приглушены, потом цвет возвращается: имя с буквой c на конце
+const SIX='ines bian marg zoya vikt roza tess dara tata'.split(' '),ISLE='dina matvey ignat andrey frol'.split(' ');
 const near={},pre=u=>{const i=new Image;i.decoding='async';i.src=u};
-const live=(id,mood='calm',crop='bust',look)=>{const h=HEAD[id];if(!h||bad.has(id)||!on())return'';const m=M4.includes(mood)?mood:ALT[mood]||'calm',me=id=='taya',l=me?LOOK.fix(look)||LOOK.now():0,face=crop=='face';
+const live=(id,mood='calm',crop='bust',look)=>{const G=ISLE.includes(id);if(!HEAD[id]&&/c$/.test(id)&&ISLE.includes(id.slice(0,-1)))id=id.slice(0,-1);const h=HEAD[id];if(!h||bad.has(id)||!on())return'';const m=M4.includes(mood)||SIX.includes(id)&&ALT[mood]?mood:ALT[mood]||'calm',me=id=='taya',l=me?LOOK.fix(look)||LOOK.now():0,face=crop=='face';
  let u=src(me&&l[5]==1?'taya0':id,m),k='',top='';if(me){top=over(l,m);if([0,1,2,3,4].some(i=>l[i])){k=(l[5]==1?'taya0':id)+m+l.slice(0,5).join('_');if(url[k])u=last[m]=url[k];else if(last[m])u=last[m];if(!url[k]&&!(k in url)){url[k]='';order.push(k);if(order.length>36){const o=order.shift();if(url[o]&&!Object.values(last).includes(url[o]))setTimeout(u=>URL.revokeObjectURL(u),3e4,url[o]);delete url[o]}
   tint(l[5]==1?'taya0':id,m,l).then(v=>{url[k]=last[m]=v;for(const e of document.querySelectorAll(`image[data-lk="${k}"]`)){e.setAttribute('href',v);e.style.opacity=1}}).catch(()=>{delete url[k];for(const e of document.querySelectorAll(`image[data-lk="${k}"]`))e.style.opacity=1})}}}
- if(!face&&!near[id]){near[id]=1;setTimeout(()=>{for(const q of M4)if(q!=m)pre(src(id,q))},300)}
+ if(!face&&!near[id]){near[id]=1;setTimeout(()=>{for(const q of SIX.includes(id)?[...M4,'smug','angry']:M4)if(q!=m)pre(src(id,q))},300)}
  const[x,y,w]=h,box=face?`${x-w/2} ${y-w/2} ${w} ${w}`:'0 0 320 320',g='pl'+id;
- return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="pp pp-${crop} pp-live" aria-hidden="true">${face?`<rect x="-40" y="-40" width="400" height="400" fill="${h[3]||'#8fc3d8'}"/>`:''}<image href="${u}" data-pl="${id}" ${k?`data-lk="${k}" style="opacity:${url[k]||last[m]?1:0}"`:''} width="320" height="320"/>${top}</svg>`};
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="pp pp-${crop} pp-live" aria-hidden="true">${face?`<rect x="-40" y="-40" width="400" height="400" fill="${h[3]||'#8fc3d8'}"/>`:''}<image href="${u}" data-pl="${id}" ${k?`data-lk="${k}" style="opacity:${url[k]||last[m]?1:0}"`:''} width="320" height="320"${G?' style="filter:saturate(.62) brightness(.97)"':''}/>${top}</svg>`};
 // Картинка не пришла: возвращаем рисунок на то же место
 document.addEventListener('error',e=>{const t=e.target,id=t?.dataset?.pl;if(!id||bad.has(id))return;const h=t.getAttribute('href')||'';if(h.includes('p-taya0')){t.setAttribute('href',h.replace('p-taya0','p-taya'));return}bad.add(id);setTimeout(()=>bad.delete(id),6e4);for(const i of document.querySelectorAll(`image[data-pl="${id}"]`)){const s=i.closest('svg'),n=s&&LIVE.old?.(id,s.classList.contains('pp-face')?'face':'bust');if(n)s.outerHTML=n}},true);
 // Заранее тянем спокойные лица тех, кто чаще всех на экране

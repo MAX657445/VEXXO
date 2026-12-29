@@ -7,12 +7,12 @@ const R=path.join(__dirname,'..'),KEY='atelier-lighthouse-1';let bad=0;const no=
 const c=vm.createContext({console}),page=fs.readFileSync(path.join(R,'index.html'),'utf8'),src=[...page.matchAll(/src="([\w-]+\.js)/g)].map(m=>m[1]).filter(f=>fs.existsSync(path.join(R,f)));
 for(const f of src.filter(f=>/^(plot\d+|part\d+|side|extras|art-[\w-]+)\.js$/.test(f)))vm.runInContext(fs.readFileSync(path.join(R,f),'utf8'),c);
 for(const f of fs.readdirSync(R))if(/^(plot|part)\d+\.js$/.test(f)&&!src.includes(f))no('файл глав не подключён в index.html',f);
-const get=(x,d)=>vm.runInContext(`typeof ${x}=='undefined'?null:${x}`,c)??d,ITEMS=get('ITEMS'),CAST={mika:1,nora:1,...get('WHO',{}),...get('WHO2',{}),...get('WHO3',{})};
-const PART=[...Array(9).keys()].flatMap(i=>get('PART'+(i+2),[])),CH=[get('PLOT1'),get('PLOT2'),get('PLOT3'),...PART],LATE=[...get('LATE',[]),...get('LATE2',[])],mood=['calm','happy','worried','surprised'];
+const get=(x,d)=>vm.runInContext(`typeof ${x}=='undefined'?null:${x}`,c)??d,ITEMS=get('ITEMS'),CAST={mika:1,nora:1,...get('WHO',{}),...get('WHO2',{}),...get('WHO3',{}),...get('WHO4',{})};
+const PART=[...Array(9).keys()].flatMap(i=>get('PART'+(i+2),[])),CH=[get('PLOT1'),get('PLOT2'),get('PLOT3'),...PART],LATE=[...get('LATE',[]),...get('LATE2',[]),...get('LATE3',[])],mood=['calm','happy','worried','surprised'];
 const line=(l,w)=>{if(!l?.[0]||!l[1]||!mood.includes(l[2]))no('реплика',w,l);else if(!CAST[l[0]])no('незнакомый герой',w,l[0])};
 // ключи выбора: один ключ либо копит числа, либо хранит слово
 const keys={},walk=(q,w)=>{for(const o of q){line(o.slice(3,6),w);(keys[o[1]]??=new Set).add(typeof o[2]=='string'?'слово':'число');const n=o[6];if(n){(Array.isArray(n)?n:n.l||[]).forEach(l=>line(l,w));if(n.q)walk(n.q,w)}}},val=x=>typeof x=='function'?x({}):x;
-const SIDE=[...get('SIDE',[]),...get('SIDE2',[])];
+const SIDE=[...get('SIDE',[]),...get('SIDE2',[]),...get('SIDE3',[])];
 for(const x of SIDE){val(x.l).forEach(l=>line(l,x.id));walk(val(x.q),x.id);if(!CAST[x.w])no('герой отступления',x.id,x.w);if(x.need&&!SIDE.some(y=>y.id==x.need))no('need',x.id,x.need)}
 const ids=SIDE.map(x=>x.id);if(new Set(ids).size!=ids.length)no('повтор id отступления');
 // заказы попадают в сохранение: сервер и перенос игры не принимают в нём < > " ' и обратный апостроф
@@ -29,8 +29,8 @@ for(const k in keys)if(keys[k].size>1)no('ключ выбора и число, �
 const LIM=18000,size=x=>Array.isArray(x)?2+x.reduce((a,v)=>a+size(v),0)+2*Math.max(0,x.length-1):x&&typeof x=='object'?(e=>2+e.reduce((a,[k,v])=>a+Buffer.byteLength(JSON.stringify(k))+2+size(v),0)+2*Math.max(0,e.length-1))(Object.entries(x).filter(([,v])=>v!==undefined)):Buffer.byteLength(JSON.stringify(x??null));
 // самое полное сохранение: всё пройдено, все улики, выборы и отступления, посреди сцены
 const fullest=s=>{const f=JSON.parse(JSON.stringify(s)),long=[...CH.slice(3).flatMap(C=>C.ord.map(o=>o[3])),...LATE.map(l=>l[1])].sort((a,b)=>b.length-a.length)[0];f.cap=CH.length;f.sc=99;f.done=99999;f.st=9999;f.sd=[99999,45,45];f.lr=Array(10).fill(123);f.clues=clues;f.shows=CH.map(()=>3);
- for(const k in keys)f.ch[k]??=keys[k].has('слово')?'socksss':-99;f.was=[CH.length+':99',{...f.ch}];f.sw={...f.ch};f.pos=f.was[0]&&[f.was[0],99,1];for(const i of ids){f.side[i]=1;f.side['-'+i]=1}f.mk={...f.mk,3:[2,2,11,2,2,2]};f.mi={d:99999,b:[5,5,5,5,5,5,5,5],n:99,k:999};
- f.op={m:2**18-1,d:99999,s:18};f.zk={a:11,s:'z'.repeat(11)+'a',n:'z'.repeat(12),c:'2'.repeat(12),d:99999};f.bn={m:2**24-1,c:23,d:99999,x:15};f.nb={s:'33333333',v:'22222222'};
+ for(const k in keys)f.ch[k]??=keys[k].has('слово')?'socksss':-99;f.was=[CH.length+':99',{...f.ch}];f.sw={...f.ch};f.pos=f.was[0]&&[f.was[0],99,1];for(const i of ids){f.side[i]=1;f.side['-'+i]=1}f.mk={...f.mk,3:[2,2,11,2,2,2],4:[2,2,14,2,2,2]};f.mi={d:99999,b:[5,5,5,5,5,5,5,5],n:99,k:999};
+ f.op={m:2**19-1,d:99999,s:19};f.zk={a:11,s:'z'.repeat(11)+'a',n:'z'.repeat(12),c:'2'.repeat(12),d:99999};f.bn={m:2**24-1,c:23,d:99999,x:15};f.nb={s:'33333333',v:'22222222'};
  f.ords=[0,1,2].map(()=>({w:'zhanna',need:[['f',6],['s',6]],coins:999,say:long}));f.gs={w:'cat',need:[['f',6],['s',6]],coins:999,say:'я'.repeat(90)};f.gift=Array(12).fill('chest');
  // события: всё идёт сразу, всё накоплено, итоги четырёх событий ещё не показаны
  f.ez={t:{l:31,m:31,d:31,f:31,p:31,k:31,e:31},d:[31,5],v:{n:9999,w:'k',t:2000,h:9,g:2040,q:[20849,40],b:'000000000000000000000000000000000000000000',m:1,s:31,i:1,z:1,k0:9998},w:{n:9999,t:999,s:999,l:14,g:31,q:[20849,30],p:8,o:7,i:1,z:1,k0:9999},r:{n:9999,l:2,o:1,x:4,s:9999,p:200,r:2,w:7,i:1,z:1,k0:9999},p:{n:9999,k:8,o:7,c:99,i:1,z:1,k0:9999},a:{m:'111111111111111111111111',d:99,g:31,q:[47,47,47,47,47,47]},z:[['v',{c:99999,e:9999,st:20,k:9,g:['chest','chest','chest','chest','chest']}],['w',{c:9999,e:9999,st:20,g:['chest','chest','chest','chest','chest','chest','chest','chest','chest','chest','chest','chest']}],['r',{c:50,e:15,st:2,g:['box']}],['p',{c:65,e:10,st:1,g:['tea2','box','cut','chest']}]]};
@@ -39,7 +39,9 @@ const fullest=s=>{const f=JSON.parse(JSON.stringify(s)),long=[...CH.slice(3).fla
  // самая полная копилка: 60 красок, 6 сочетаний, 12 открыток с нарядом, весь дом и его цвета; образы в альбоме тоже крашеные
  if(f.tw)f.tw.bk=(f.tw.bk||[]).map(x=>/\.dy/.test(x)?x:x+'.dy'+'s'.repeat(6));
  f.gu='abcdefghijklmnopqrstuvwxyzABCD';f.pz={d:'f'.repeat(11),g:[9999,9999,9999],o:[0,1,2].map(i=>[30994+i,2]),z:'q29997',m:[9999,19999],c:'x'.repeat(300),s:'x'.repeat(126),a:47,u:'s'.repeat(15),k:'x'.repeat(21),h:'z'.repeat(30),p:'7'.repeat(15),t:4294967295,y:'wvu',l:[2974,'zvzuztzszrzq',1023],q:[20815,7,99999],w:9999,f:2974,b:'0'.repeat(120),v:1};
- for(const o of f.b)if(o?.c&&!o.k&&!('u'in o)&&o.c!='e')o.z=1;return f};
+ for(const o of f.b)if(o?.c&&!o.k&&!('u'in o)&&o.c!='e')o.z=1;f.lg=LG;return f};
+// Подиум: все конкурсы пройдены, на середине марафона (dev/README.md, «Подиум»)
+const LGK='zzzzzzzzzzzzzzz:kkkkkk',LG={o:30,od:[20999,2],w:'4'.repeat(30),p:'4'.repeat(30),c:'zz'.repeat(30),l:[24999,9,3,9,20999,3,999,1999,20999,48],r:[1999,20999,1999,11,1,13,99],j:'ff'.repeat(11),v:'zzz'.repeat(13),h:[LGK,LGK,LGK],t:'33',e:[9999,20999,3],g:{d:20999,w:LGK,s:1},q:[20999,3],u:{k:'marathon',i:-1,n:999999,rk:9,d:20999,t:3,z:1,x:LGK,e:[LGK,LGK,LGK,LGK],s:Array(4).fill([99,99])}};if(size(LG)>830)no('Подиум занимает больше 830 байт',size(LG));
 (async()=>{const b=await chromium.launch({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']}),dir=path.join(__dirname,'saves');let max=0;
 const files=fs.readdirSync(dir).filter(f=>f.endsWith('.json')),one=async f=>{const s=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')),x=await b.newContext({viewport:{width:390,height:760}}),p=await x.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
  await x.route(/supabase|googleapis|gstatic/,r=>r.abort());await p.addInitScript(([k,s])=>{if(!localStorage[k])localStorage[k]=JSON.stringify(s)},[KEY,s]);

@@ -96,7 +96,7 @@ const folk=d=>{const r=seed(d*97+13),k=theme(d).k;return mix(FOLK,r).slice(0,11)
 const freshN=(w,pv)=>{const p=pv&&dec(pv);return SLOTK.filter(k=>piece(k,w[k])[4]>0&&(!p||p[k]!=w[k])).length};
 const points=(d,w,pv,v)=>2*api.score(theme(d).k,w)+(seed(d*53+hash(api.S.net?.id))()*7|0)+freshN(w,pv)+3*v;
 // ---------- награды ----------
-const has=(k,x)=>arr(api.S.own).includes(k+x);
+const has=(k,x)=>arr(api.S.own).includes(k+x)||!!api.own?.(k,x);
 const split=r=>{const{w,...q}=r;if(w&&has(...w))q.c=(q.c||0)+100;return[q,w&&!has(...w)?w:null]};
 const any=q=>q.c||q.e||q.x||q.st||q.k||q.g?.length;
 const crop=(s,b)=>s.replace(/viewBox="[^"]*"/,`viewBox="${b}"`),BOX={dress:'20 160 260 440',hair:'72 40 156 170',hat:'62 6 176 176',neck:'96 150 108 108',shoe:'100 530 120 100'},BOX2={neckamber:'92 104 112 112',neckstars:'88 126 128 128'};// серьги видно только вместе с лицом
@@ -125,13 +125,13 @@ const give1=()=>{const t=T(),miss=[];for(let i=0;i<36;i++)if(t.al[i]=='0')miss.p
 const sticker=(n=1)=>{let c=0;for(let i=num(n,0,0,20);i--;)if(!give1()&&!api.winter?.())c+=15;if(c){api.reward({c});setTimeout(()=>api.toast(`Альбом собран. Вместо наклейки ${api.coins(c)}`),900)}api.save();pump()};
 const setN=i=>[...T().al.slice(i*6,i*6+6)].filter(x=>x=='1').length;
 const setOk=i=>setN(i)==6&&!(T().ag>>i&1),albOk=()=>full()&&!(T().ag&64),swapOk=()=>T().dp>=5&&!full();
-const modPic=k=>{for(const a of[typeof EVART=='object'&&{svg:n=>n=='tiles.now'?EVART.svg('afisha'):''},typeof PARK=='object'&&PARK,typeof PETS=='object'&&PETS,typeof PURSEART=='object'&&PURSEART])if(a)try{const s=a.svg('tiles.'+k);if(s?.includes?.('<svg'))return s}catch{}return''};
+const modPic=k=>{for(const a of[typeof EVART=='object'&&{svg:n=>n=='tiles.now'?EVART.svg('afisha'):''},typeof PARK=='object'&&PARK,typeof PETS=='object'&&PETS,typeof PURSEART=='object'&&PURSEART,typeof LEAGUE_PIC=='object'&&LEAGUE_PIC])if(a)try{const s=a.svg('tiles.'+k);if(s?.includes?.('<svg'))return s}catch{}return''};
 const more=(k,i)=>{try{const s=api.MORE.svg(k,i);if(s.includes('<svg'))return s}catch{}return''};
 const art=(s,i)=>{const a=SETS[s][1][i][0];return s==0?api.face(a,'happy','face'):s==1?api.back(a):s==2?api.doll(a):s==3?api.item(...a):more(...a)};
 const BACK=()=>more('sticker')||'<svg viewBox="0 0 96 96"><path d="M48 14l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="#ffd25e"/></svg>';
 const stick=(s,i,on=1)=>`<span class="tw-s tw-s${s}${on?'':' no'}">${on?art(s,i):BACK()}</span>`;
-// Показ новинок ждёт, пока на экране не останется открытых окон и вещей в руке
-let pt=0,free=0;const busy=()=>{const d=document.getElementById('dlg');return document.hidden||d&&!d.hidden||!!document.querySelector('#ghost,#prz,.ev-fade')};
+// Показ новинок ждёт, пока на экране не останется открытых окон и вещей в руке. Посреди конкурса на Подиуме тоже ждёт
+let pt=0,free=0;const busy=()=>{const d=document.getElementById('dlg');return document.hidden||d&&!d.hidden||!!document.querySelector('#ghost,#prz,.ev-fade,#vt:not([hidden]) [data-lg]')};
 const pump=()=>{if(pt)return;const f=()=>{pt=0;const t=T();if(!t.q.length&&!t.ov)return;if(busy())free=0;else if(++free>1){free=0;t.ov?over():reveal();return}pt=setTimeout(f,350)};pt=setTimeout(f,350)};
 const hold=fn=>{const t0=Date.now();return n=>{const d=Date.now()-t0;if(d>=0&&d<450)return;fn(n)}};
 const over=()=>{const t=T(),[k,m,was]=t.ov,r=sum(STEP.filter((_,i)=>m>>i&1));if(r.w&&was){delete r.w;r.c=(r.c||0)+100}
@@ -259,7 +259,7 @@ road:()=>{const s=season(),t=T(),n=steps(),fr=freeSteps(),a=n?CUM[n-1]:0,b=CUM[M
  ['how','<h3>Откуда очки</h3><ul><li>заказ: от 2, чем дороже, тем больше, до 60 в день</li><li>дело дня: 10</li><li>образ на конкурсе: 10 в день</li><li>круг голосования: 5</li><li>показ: 20, раз в день</li><li>сцена истории: 5</li></ul>']]}},
 gift:()=>{const t=T(),k=t.gn%7,ok=giftOk();return{t:'Подарок дня',p:[['head',`<p>${ok?'Сегодняшний подарок уже ждёт.':'На сегодня всё. Следующий подарок будет завтра.'} Подарки идут по порядку: если пропустить день, счёт не собьётся.</p>`],
  ['gifts',GIFTS.map((r,i)=>{const now=ok&&i==k,was=i<k;return`<div class="tw-g${was?' was':now?' now':''}"><b>${i+1}</b>${rIcons(r)}<small>${was?'получен':rText(r)}</small>${now?'<button class="btn" data-tw="gift">Забрать</button>':''}</div>`}).join('')],['foot',`<p>После седьмого подарка круг начнётся сначала.</p>`]]}},
-book:()=>{const b=T().bk;return{t:'Мои образы',p:b.length?[['head','<p>Здесь последние 24 образа с показов и конкурсов. Первая сохранённая картинка образа даёт 10 энергии, до двух раз в день.</p>'],['grid',b.slice(0,shown).map((e,i)=>{const q=parse(e);return`<button class="tw-ph" data-tw="pic:${i}"><span class="k-${q.k=='c'?theme(q.d).k:'fire'}">${api.doll(q.w)}</span><b>${q.t}</b><small>${q.r}<br>${date(q.d)}</small></button>`}).join('')],...(b.length>shown?[['more',`<button class="btn alt" data-tw="more">Показать ещё ${Math.min(6,b.length-shown)}</button>`]]:[])]
+book:()=>{const b=T().bk,fr=api.frame?.()||'';return{t:'Мои образы',p:b.length?[['head','<p>Здесь последние 24 образа с показов и конкурсов. Первая сохранённая картинка образа даёт 10 энергии, до двух раз в день.</p>'],['grid',b.slice(0,shown).map((e,i)=>{const q=parse(e);return`<button class="tw-ph" data-tw="pic:${i}"><span class="k-${q.k=='c'?theme(q.d).k:'fire'}">${api.doll(q.w)}${fr}</span><b>${q.t}</b><small>${q.r}<br>${date(q.d)}</small></button>`}).join('')],...(b.length>shown?[['more',`<button class="btn alt" data-tw="more">Показать ещё ${Math.min(6,b.length-shown)}</button>`]]:[])]
  :[['empty',`<div class="tw-doll">${api.doll(mine())}</div><p class="tw-c">Пока пусто. Сюда попадут образы с показов и из «Образа дня».</p>`]]}},
 pic:()=>{const b=T().bk,i=b.indexOf(cur);if(i<0){view='book';return V.book()}const q=parse(cur);return{t:'Мои образы',p:[['big',`<div class="tw-big">${api.back(q.bg)}<div>${api.doll(q.w)}</div></div>`],['cap',`<h3>${q.k=='c'?`«${q.t}»`:q.t}</h3><p>${q.r}, ${date(q.d)}</p>`],
  ['btn',`<button class="btn" data-tw="save">Сохранить картинку</button>${q.s||T().bs[0]==D()&&T().bs[1]>1?'':'<small>За первое сохранение +10 энергии</small>'}<div><button class="btn alt" data-tw="turn:-1" ${i?'':'disabled'}>Новее</button><button class="btn alt" data-tw="turn:1" ${i<b.length-1?'':'disabled'}>Старше</button></div>`]],end:()=>{const e=cur;setTimeout(()=>cur==e&&view=='pic'&&shot(q).catch(()=>{}),60)}}},

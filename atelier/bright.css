@@ -53,3 +53,9 @@
 .wk-t.big.ok{background:linear-gradient(120deg,#7a48d8,#3a2391)}.wk-t.big.got{background:linear-gradient(120deg,#7d6bb0,#54487a)}
 @media(orientation:landscape){.mr{background:linear-gradient(#c9a8f5,#7a55d0)}}
 #dlg:has(.sm){background:var(--deep)}
+/* --- Подиум: тот же яркий вечер, кулисы розовые и лиловые --- */
+.lg{--bg:#3a2391;background:radial-gradient(130% 380px at 50% 0,#a93b98 0,#6a2fa8 54%,#3a2391 100%) no-repeat,var(--bg)}
+.tw-mod:has(.lg){background:#3a2391}
+.lg-hero>div{background:#2a1670e6}.lg-tabs{background:#2a1670b3}
+.lg-pz>span,.lg-sp{background:linear-gradient(#f3ebff,#c9b2f2)}
+.lg .btn.off{background:#ddd6ec;color:#54487a;box-shadow:0 3px 0 #b5a8d1;text-shadow:none}

@@ -1,8 +1,9 @@
 // Очередь открытий (op), Поручения соседей (zk), Бюро находок (bn), полка вещиц.
 // ---------- открыто(имя): общая очередь новинок ----------
-// Новинка открывается, когда хватает уровня и условия, но не больше одной в местный день, по порядку списка НОВИНКИ.
+// Новинка открывается, когда хватает уровня и условия, но не больше одной в местный день (главная новинка выпуска не ждёт), по порядку списка НОВИНКИ.
 // Как пользоваться из любого файла: if(открыто('узор'))... Имя должно быть в списке ниже. Первый же вызов говорит очереди, что такая новинка в этой сборке есть,
 // поэтому спроси хотя бы раз при запуске; о чём никто не спрашивал, то не объявляется и дня не занимает.
+// Шестое поле 1: главная новинка выпуска. Она открывается первой и в тот же день, даже если сегодня уже открылось что-то другое. Такая в списке одна.
 // Рисунок и раздел для объявления: открыто.рисунок['узор']=()=>svg; открыто.куда['узор']='wheel' (id раздела города). Без них будет подарок и кнопка «Хорошо».
 // Объявление показывает сама очередь. До запуска игры и при ошибке ответ false.
 function открыто(имя){return открыто.смотри?открыто.смотри(имя):false}
@@ -27,7 +28,8 @@ const НОВИНКИ=[
 ['выкройка',8,null,'Выкройка','Каждый день новый лоскут: уложи детали без дыр. Времени сколько угодно.'],
 ['погода',9,null,'Колесо погоды','Раз в день прилетают два ветра. Один выбираешь, и он помогает за столом.'],
 ['витрина',10,null,'Витрина','Поставь рядом три вещи и найди двадцать четыре ансамбля. Вещи остаются у тебя.'],
-['карта',13,null,'Морская карта','Штурвал говорит, сколько миль, а куда плыть, решаешь ты. Ищи три острова.']];
+['карта',13,null,'Морская карта','Штурвал говорит, сколько миль, а куда плыть, решаешь ты. Ищи три острова.'],
+['подиум',4,null,'Подиум','Конкурсы нарядов: готовь набор, отвечай соперницам и поднимайся в рейтинге города. Победы приносят вещи, которых нет в продаже.',1]];
 
 // ---------- рисунки: вещицы kp0..kp11, находки fn0..fn23, плитки, приметы на картинках ----------
 // Готовая картинка: имя в списке MORE3 в art3d.js и файл img/kp3.webp. Поле 96x96, у плиток 160x110
@@ -91,8 +93,9 @@ const QUEUE=api=>{const T=api.T,N=НОВИНКИ.length,asked=new Set(),idx=n=>�
 // S.op: m открытые битами, d местный день последнего открытия, s что ещё не показали (номер+1)
 let last;const F=()=>{const s=api.S,o=T.obj(s.op)||{};if(!last||s.op!==last)last=s.op={m:T.num(o.m,0,0,2**N-1),d:T.num(o.d),s:T.num(o.s,0,0,N)},last.s&&(last.m|=1<<last.s-1);return last};
 const ok=i=>{const[n,l,f]=НОВИНКИ[i];try{return asked.has(n)&&api.lvl>=l&&(!f||!!f(api.S))}catch{return false}};
-const next=()=>{const t=F(),d=T.L();if(t.d-d>7)t.d=d;if(api.S.tut!=99||t.s||d<=t.d&&t.d)return;const i=НОВИНКИ.findIndex((_,i)=>!(t.m>>i&1)&&ok(i));if(i<0)return;t.m|=1<<i;t.d=d;t.s=i+1;api.save()};
-let free=0;const show=()=>{const t=F(),i=t.s-1;if(i<0)return;if(T.busy()){free=0;return}if(++free<2)return;free=0;const[n,,,name,txt]=НОВИНКИ[i],to=открыто.куда[n],go=to&&api.S.lvl>2;let p='';try{p=открыто.рисунок[n]?.()||''}catch{}
+const next=()=>{const t=F(),d=T.L();if(t.d-d>7)t.d=d;if(api.S.tut!=99||t.s)return;let i=НОВИНКИ.findIndex((x,i)=>x[5]&&!(t.m>>i&1)&&ok(i));if(i<0){if(d<=t.d&&t.d)return;i=НОВИНКИ.findIndex((_,i)=>!(t.m>>i&1)&&ok(i))}if(i<0)return;t.m|=1<<i;t.d=d;t.s=i+1;api.save()};
+let free=0;const show=()=>{const t=F(),i=t.s-1;if(i<0)return;// Не перебиваем: ждём стола или главной страницы города
+ const vt=document.getElementById('vt');if(T.busy()||document.getElementById('evo')||vt?.offsetParent&&!['hub','help'].includes(api.TOWN?.at?.()||'hub')){free=0;return}if(++free<2)return;free=0;const[n,,,name,txt]=НОВИНКИ[i],to=открыто.куда[n],go=to&&api.S.lvl>2;let p='';try{p=открыто.рисунок[n]?.()||''}catch{}
  api.plain(`<div class="qu-new"><span>${p||api.ICON.gift}</span></div><p class="qu-k">Новое в городе</p><h2>${name}</h2><p>${txt}</p><button class="btn mid" data-a="${go?1:0}">${go?'Показать':'Хорошо'}</button>${go?'<button class="btn alt mid" data-a="0">Потом</button>':''}`);api.chord([523,659,784,1047]);
  api.dlg(T.hold(k=>{t.s=0;api.save();api.close();if(k&&go){api.go('vt');api.TOWN.open(to)}}))};
 открыто.смотри=n=>{const i=idx(n);if(i<0)return false;asked.add(n);try{return!!(F().m>>i&1)}catch{return false}};api.open=открыто;
@@ -291,6 +294,8 @@ const M2={id:'bureau',name:'Бюро находок',grp:'near',lvl:5,sec:'',ok:
 открыто('бюро');открыто('набережная');
 
 // Полка: вещицы из историй и то, что вернулось к хозяевам
+// Сколько монет в день освободили законченные поручения и бюро: их место занимает Подиум
+api.spare=()=>(TALES.every((_,i)=>done1(i))&&F().d<T.L()?40:0)+(!left().length&&B().d<T.L()?8:0);
 let rk=null;const nk=()=>[...F().s].filter(x=>x=='z').length;
 const M3={id:'keep',name:'Вещицы на память',grp:'coll',lvl:3,sec:'',ok:()=>открыто('поручения'),dot:()=>false,on(){},tick(){},st:()=>`${nk()} из ${N}`,
  mount(el){rk=el;if(!el._kp){el._kp=1;el.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||!rk?.contains(b))return;const D=b.dataset;if(D.kp!=null){const i=+D.kp;if(!done1(i))return;const A=TALES[i];api.plain(`<div class="qu-kp">${ZART.svg('kp'+i)}</div><h2>${A.kp[0]}</h2><p>${A.kp[1]}</p><p><small>История «${A.t}», ${name(A.w)}.</small></p><button class="btn alt mid" data-a="1">Вспомнить, чем кончилось</button><button class="btn mid" data-a="0">Закрыть</button>`);api.dlg(T.hold(k=>{api.close();if(k)api.tale.run(bgOf(i),say(i,A.fin),()=>{})}))}

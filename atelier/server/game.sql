@@ -538,6 +538,9 @@ begin
   delete from gm_looks where true;
   delete from gm_gala_votes where true;
   delete from gm_galas where true;
+  delete from gm_pod_votes where true;
+  delete from gm_pods where true;
+  delete from gm_pod_rates where true;
   return n;
 end $$;
 
@@ -582,5 +585,103 @@ grant execute on function gm_sync(uuid, text, jsonb, bigint, jsonb, int, text), 
 revoke all on function gm_gala_month(), gm_gala_ok(jsonb) from public, anon, authenticated;
 revoke all on function gm_gala_put(uuid, jsonb), gm_gala_list(uuid), gm_gala_vote(uuid, bigint, int), gm_gala_mine(uuid, date) from public;
 grant execute on function gm_gala_put(uuid, jsonb), gm_gala_list(uuid), gm_gala_vote(uuid, bigint, int), gm_gala_mine(uuid, date) to anon, authenticated;
+-- ---------- Подиум: гости дня и рейтинг ----------
+-- Запускать весь файл целиком, а не только этот раздел: сброс игры выше (gm_reset_all) тоже чистит эти таблицы. Повторный запуск безопасен
+-- Наряд игрока на тему дня. Отдельно от «Образа дня»: своя тема и свои голоса. k: номер наряда для других, сам игрок по нему не виден
+create table if not exists gm_pods (
+  player uuid not null references gm_players(id) on delete cascade,
+  day date not null,
+  k bigint generated always as identity unique,
+  look jsonb not null,
+  votes int not null default 0,
+  primary key (player, day)
+);
+create index if not exists gm_pods_day on gm_pods (day);
+create table if not exists gm_pod_votes (
+  player uuid not null references gm_players(id) on delete cascade,
+  day date not null,
+  n int not null default 0,
+  seen bigint[] not null default '{}',
+  primary key (player, day)
+);
+create index if not exists gm_pod_votes_day on gm_pod_votes (day);
+-- Очки рейтинга присылает сама игра, поэтому они только для места без имён, наград за них нет. Первый раз не больше 600, за день растут не больше чем на 300
+create table if not exists gm_pod_rates (
+  player uuid primary key references gm_players(id) on delete cascade,
+  pts int not null,
+  day date not null,
+  base int not null
+);
+alter table gm_pods enable row level security;
+alter table gm_pod_votes enable row level security;
+alter table gm_pod_rates enable row level security;
+revoke all on gm_pods, gm_pod_votes, gm_pod_rates from public, anon, authenticated;
+revoke all on sequence gm_pods_k_seq from public, anon, authenticated;
+
+create or replace function gm_pod_put(p_id uuid, p_look jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'utc')::date;
+begin
+  if not gm_look_ok(p_look) then return jsonb_build_object('ok', false, 'error', 'look'); end if;
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  -- Другой наряд начинает с нуля и под новым номером: голоса отдавали не ему
+  update gm_pods set look = p_look, votes = 0, k = default where player = p_id and day = d and look is distinct from p_look;
+  if not found then
+    insert into gm_pods(player, day, look) values (p_id, d, p_look) on conflict (player, day) do nothing;
+    delete from gm_pods where k in (select k from gm_pods where day < d - 14 order by day limit 200 for update skip locked);
+    delete from gm_pod_votes where (player, day) in (select player, day from gm_pod_votes where day < d - 14 order by day limit 200 for update skip locked);
+  end if;
+  return jsonb_build_object('ok', true, 'day', d);
+end $$;
+
+-- Наряд для показа: внешность lk рядом, а не внутри, как в gm_look_list
+create or replace function gm_pod_show(p_look jsonb) returns jsonb
+language sql immutable set search_path = public as $$
+  select jsonb_build_object('look', p_look - 'lk') || case when p_look ? 'lk' then jsonb_build_object('lk', p_look -> 'lk') else '{}' end;
+$$;
+
+-- До 12 чужих нарядов дня, по три лучших вчера и за семь прошлых дней (игра возьмёт первый, чьи вещи знает), своё место среди живых игроков. Ни имён, ни номеров игроков здесь нет
+create or replace function gm_pod_list(p_id uuid) returns jsonb
+language sql volatile security definer set search_path = public as $$
+  with t as (select (now() at time zone 'utc')::date as d), me as (select id from gm_players where id = p_id and not exists (select 1 from gm_gone where id = p_id))
+  select jsonb_build_object(
+    'looks', coalesce((select jsonb_agg(jsonb_build_object('k', q.k) || gm_pod_show(q.look)) from (select g.k, g.look from gm_pods g, t where g.day = t.d and g.player <> p_id and exists (select 1 from me)
+      and g.k <> all (coalesce((select v.seen from gm_pod_votes v where v.player = p_id and v.day = t.d), '{}')) order by random() limit 12) q), '[]'::jsonb),
+    'day', coalesce((select jsonb_agg(gm_pod_show(q.look) || jsonb_build_object('v', q.votes, 'me', q.player = p_id) order by q.votes desc, q.k) from (select g.look, g.votes, g.player, g.k from gm_pods g, t, me where g.day = t.d - 1 and g.votes > 0 order by g.votes desc, g.k limit 3) q), '[]'::jsonb),
+    'week', coalesce((select jsonb_agg(gm_pod_show(q.look) || jsonb_build_object('v', q.votes, 'me', q.player = p_id) order by q.votes desc, q.k) from (select g.look, g.votes, g.player, g.k from gm_pods g, t, me where g.day between t.d - 7 and t.d - 1 and g.votes > 0 order by g.votes desc, g.k limit 3) q), '[]'::jsonb),
+    'rate', (select jsonb_build_object('n', (select count(*) from gm_pod_rates a where a.day > t.d - 30), 'p', 1 + (select count(*) from gm_pod_rates a where a.day > t.d - 30 and a.pts > r.pts)) from gm_pod_rates r, t, me where r.player = p_id and r.day > t.d - 30));
+$$;
+
+-- Голос: сегодняшний чужой наряд, один раз и не больше 5 за день
+create or replace function gm_pod_vote(p_id uuid, p_win bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'utc')::date; who uuid;
+begin
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  select player into who from gm_pods where k = p_win and day = d for update;
+  if who is null then return jsonb_build_object('ok', false, 'error', 'nolook'); end if;
+  if who = p_id then return jsonb_build_object('ok', false, 'error', 'own'); end if;
+  insert into gm_pod_votes as v (player, day, n, seen) values (p_id, d, 1, array[p_win])
+    on conflict (player, day) do update set n = v.n + 1, seen = v.seen || p_win where v.n < 5 and p_win <> all (v.seen);
+  if not found then return jsonb_build_object('ok', false, 'error', 'limit'); end if;
+  update gm_pods set votes = votes + 1 where k = p_win;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function gm_pod_rate(p_id uuid, p_pts int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'utc')::date; x int := greatest(0, least(9999, coalesce(p_pts, 0)));
+begin
+  if not gm_look_in(p_id) then return jsonb_build_object('ok', false, 'error', 'noplayer'); end if;
+  insert into gm_pod_rates as r (player, pts, day, base) values (p_id, least(x, 600), d, least(x, 600))
+    on conflict (player) do update set base = case when r.day = d then r.base else r.pts end, day = d,
+      pts = least(x, case when r.day = d then r.base else r.pts end + 300);
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function gm_pod_show(jsonb) from public, anon, authenticated;
+revoke all on function gm_pod_put(uuid, jsonb), gm_pod_list(uuid), gm_pod_vote(uuid, bigint), gm_pod_rate(uuid, int) from public;
+grant execute on function gm_pod_put(uuid, jsonb), gm_pod_list(uuid), gm_pod_vote(uuid, bigint), gm_pod_rate(uuid, int) to anon, authenticated;
+
 notify pgrst, 'reload schema';
 select 'Готово. Теперь задайте пароль: select gm_set_password(''...'');' as result;

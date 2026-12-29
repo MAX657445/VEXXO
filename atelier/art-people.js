@@ -463,7 +463,7 @@ const wearLook=l=>{const[s,,,h,p]=l,[e,f]=LOOK.eyes(l),F=FACE.taya,k=s?LOOK.SKIN
  SKIN.taya=k?k.slice(1,6):base.s;HAIR.taya=h?LOOK.HAIR[h].slice(1,5):base.h;F.eye.ir=e?LOOK.EYE[e].slice(1):base.ir;F.eye.ir2=f?LOOK.EYE[f].slice(1):base.ir;F.eye.i1=n(e);F.eye.i2=n(f);F.brow.c=h?browC(HAIR.taya,h):base.b;F.mouth.c=p?LOOK.LIPS[p].slice(1):base.m;
  Object.assign(LK,{dk:k?k[6]:0,dot:l[5],mole:l[6],lash:l[7],gl:l[8]});
  return t=>t.replace(/url\(#pptaya(H[lmbd]|[FKJSBNMG])\)/g,(q,g)=>{const v=g[0]=='H'?h:g=='M'?p:g=='G'?BG[h]?h:0:s;return v?`url(#pptaya${g}-${v})`:q})};
-const portrait=(id,mood='calm',crop='bust',look)=>{if(!CAST[id])id='taya';if(!MOOD[mood])mood='calm';const me=id=='taya',l=me?LOOK.fix(look)||LOOK.now():0,key=id+mood+crop+(me?l:'');if(cache[key])return cache[key];const dye=me?wearLook(l):0;if(me&&looks.push(key)>40)delete cache[looks.shift()];
+const portrait=(id,mood='calm',crop='bust',look,plain)=>{const Q=!plain&&globalThis.LIVE?.(id,mood,crop,look);if(Q)return Q;if(!CAST[id])id='taya';if(!MOOD[mood])mood='calm';const me=id=='taya',l=me?LOOK.fix(look)||LOOK.now():0,key=id+mood+crop+(me?l:'');if(cache[key])return cache[key];const dye=me?wearLook(l):0;if(me&&looks.push(key)>40)delete cache[looks.shift()];
  const c=CAST[id],F=FACE[id],dy=(c.dy||0)+9+(mood=='surprised'?-2:0),t=`translate(0 ${dy}) rotate(${F.tilt*.7+MOOD[mood].tilt} 163 214)`;
  const art=G(t,c.back(mood))+(c.dy?G(`translate(0 ${c.dy})`,c.body(mood)):c.body(mood))+G(t,head(id,mood,c.fringe)+(c.extra?c.extra(mood):'')+features(id,mood)+c.front(mood)+c.over(mood));
  const face=crop=='face',box=face?(id=='zhanna'?'62 58 200 200':id=='efim'||id=='olha'?'66 46 190 190':'71 54 182 182'):'0 0 320 320';

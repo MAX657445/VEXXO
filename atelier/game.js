@@ -11,6 +11,7 @@ const val_=x=>typeof x=='function'?x(S.ch):x;
 const CAST={mika:{n:'Мика'},nora:{n:'Мадам Нора'},...WHO,...WHO2,...W3};
 // Нет рисунка: вместо чужого лица силуэт
 const shade=c=>`<svg viewBox="${c=='face'?'71 52 184 184':'0 0 320 320'}" class="pp pp-${c}" aria-hidden="true">${c=='face'?'<path d="M40 0H290V270H40Z" fill="#a9dccf"/>':''}<path d="M163 78c34 0 52 25 52 58s-20 62-52 62-52-29-52-62 18-58 52-58zM50 320c4-70 50-104 113-104s109 34 113 104z" fill="#3b6a72"/></svg>`;
+globalThis.LIVE&&(LIVE.old=(w,c)=>W3[w]?portrait3(w,'calm',c,1):WHO2[w]?portrait2(w,'calm',c,1):WHO[w]?portrait(w,'calm',c,undefined,1):typeof LEAGUE_ART!='undefined'&&LEAGUE_ART.has(w)?LEAGUE_ART.face(w,'calm',c,1):'');
 const face=(w,m='calm',c='bust')=>W3[w]?portrait3(w,m,c):WHO2[w]?portrait2(w,m,c):WHO[w]?portrait(w,m,c):shade(c);
 const BOND=[['lev','lev'],['damir','damir']];const SUITOR=Object.keys(WHO2)[0];BOND.push([SUITOR,'rival'],['cass','cass'],['ruta','ruta'],['pros','pros'],['vera','vera',1],['nora','nora',1],['efim','efim',1]);
 const THEME={sea:'море',fire:'огонь',snow:'снег',forest:'лес'};

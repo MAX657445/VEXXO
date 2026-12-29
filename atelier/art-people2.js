@@ -348,7 +348,7 @@ function stubble(){const r=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/214
 const WHO2={mark:{n:'Марк Вельд, капитан'},gleb:{n:'Глеб Северин'},vera:{n:'Вера Морева'},damir:{n:'Дамир Каро, картограф'},pros:{n:'Проскурин, моторист'}};
 
 const cache={};
-const portrait2=(id,mood='calm',crop='bust')=>{if(!CAST[id])id='mark';if(!MOOD[mood])mood='calm';const key=id+mood+crop;if(cache[key])return cache[key];
+const portrait2=(id,mood='calm',crop='bust',plain)=>{const Q=!plain&&globalThis.LIVE?.(id,mood,crop);if(Q)return Q;if(!CAST[id])id='mark';if(!MOOD[mood])mood='calm';const key=id+mood+crop;if(cache[key])return cache[key];
  const c=CAST[id],F=FACE[id],dy=9+(mood=='surprised'?-2:0),t=`translate(0 ${dy}) rotate(${F.tilt*.7+MOOD[mood].tilt} 163 214)`;
  const art=G(t,c.back(mood))+c.body(mood)+G(t,head(id,mood,c.fringe)+c.extra(mood)+features(id,mood)+c.front(mood)+c.over(mood));
  const face=crop=='face',box=face?'71 52 184 184':'0 0 320 320';

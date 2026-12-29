@@ -21,12 +21,14 @@ const SW={
 SW[2]=i=>SW[1](i?i-1:l[1]);
 // Детали показываем кусочком настоящего портрета
 const BOX={5:'104 156 118 59',6:'104 154 118 62',7:'112 128 104 50',8:'98 118 128 70'};
-const part=(f,i)=>{const q=[...l];q[f]=i;if(f<8)q[8]=0;return portrait('taya','calm','bust',q).replace('0 0 320 320',BOX[f])};
+const part=(f,i)=>{const q=[...l];q[f]=i;if(f<8)q[8]=0;return portrait('taya','calm','bust',q).replace('0 0 320 320',(LV()?BOL:BOX)[f])};
 const row=f=>{const pic=f>4,a=f==2?LOOK.EYE.map((_,i)=>ORD[1][i]+1):ord(f);return`<div class="mr-g${pic?' pc':''}" role="group" aria-label="${NAME[f]}">${a.map(i=>{const on=l[f]==i;return`<button data-mir="${f}:${i}"${pic?' data-w':''} aria-pressed="${on}" aria-label="${nm(f,i)}">${pic?`<svg viewBox="0 0 2 1"></svg><small>${nm(f,i)}</small>`:SW[f](i)}</button>`}).join('')}</div>`};
 const head=(f,t)=>`<h3>${t||NAME[f]} <small>${nm(f,l[f])}</small></h3>`;
 const list=()=>TAB.find(t=>t[0]==tab)[2].map(f=>f==1?head(1,l[2]?'Левый глаз':'')+row(1)+`<button class="mr-tw" data-mir="two" aria-pressed="${!!l[2]}"><i></i>Глаза разного цвета</button>`+(l[2]?head(2)+row(2):''):head(f)+row(f)).join('');
 // ---------- показ ----------
-const zoom=f=>{at=f;const z=$('.mr-z'),w=z?.parentNode;if(!w)return;let[x,y,s]=FOC[f]||FOC.all;if(f==6&&l[6]){[x,y]=MOLE[l[6]];x=(x+163)/2;s=2.1}
+// у живого портрета лицо стоит чуть иначе, чем у рисованного
+const FOL={all:[160,160,1],0:[146,132,1.7],1:[144,119,2.9],2:[168,116,3.6],3:[152,122,1.12],4:[147,163,3.6],5:[146,133,2.500],6:[146,145,2.3],7:[144,119,2.9],8:[145,122,2]},BOL={5:'92 106 112 56',6:'94 116 118 62',7:'97 98 92 44.200',8:'81 88 124 67.800'},LV=()=>globalThis.LIVE?.ok('taya');
+const zoom=f=>{at=f;const z=$('.mr-z'),w=z?.parentNode;if(!w)return;const F=LV()?FOL:FOC;let[x,y,s]=F[f]||F.all;if(f==6&&l[6]){[x,y]=LV()?LIVE.EYES.mole[l[6]-1]:MOLE[l[6]];x=(x+(LV()?146:163))/2;s=LV()?2.500:2.1}
  // рама бывает выше своей ширины: портрет тогда чуть крупнее и стоит на нижнем крае
  const W=w.clientWidth,H=w.clientHeight,q=Math.max(W,Math.min(H,W*1.3)),k=q*s,c=(n,v)=>Math.max(n-k,Math.min(n>k?n-k:0,n/2-v/320*k)).toFixed(1);z.style.width=q+'px';z.style.transform=`translate(${c(W,x)}px,${c(H,y)}px) scale(${s})`};
 addEventListener('resize',()=>l&&zoom(at));

@@ -31,3 +31,6 @@
 @media(max-width:350px){.gu-t{height:70px}#box .gu-r{font-size:15px;padding:5px 8px;gap:7px}.gu-r .ic{width:38px;height:38px}#info .gi{width:36px;height:36px}.tw-do{font-size:12px;padding:5px 8px}.tw-dp{width:54px}.tw-h{gap:8px}.tw-h h2{font-size:18px}}
 @media(max-height:520px) and (orientation:landscape){.gu-t{display:none}.gu{gap:4px}#box .gu-r{padding:3px 8px;font-size:15px}.gu-r .ic{width:34px;height:34px}.tw-q{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){#guh *{animation:none}}
+/* два главных ответа внизу окна: на низком экране стоят оба, второй не закрывает первый */
+#box>.btn.mid+.btn.mid{margin-top:14px}
+#box>.btn.mid:has(+.btn.mid:last-child){position:sticky;bottom:62px;z-index:3}

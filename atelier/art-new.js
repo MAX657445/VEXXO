@@ -82,7 +82,7 @@ function rows(k=0){let d='';for(let j=0;j<8;j++)for(let s=-1;s<2;s+=2){let y=262
 function scallop(p,n,c,s=1){let d='';for(let i=0;i<=n;i++){const t=i/n*3,k=Math.min(2,Math.floor(t)),u=t-k,x=p[k][0]+(p[k+1][0]-p[k][0])*u,y=p[k][1]+(p[k+1][1]-p[k][1])*u;d+=`M${Math.round((x-3.6)*10)/10} ${Math.round(y*10)/10}a3.600 3.600 0 1 0 7.200 0a3.600 3.600 0 1 0 -7.200 0`}return P(d,'#4a2348',op(.35)+` transform="translate(${s*1.2} 1.800)"`)+P(d,c)}
 
 const WHO3={mika:{n:'Мика'},nora:{n:'Мадам Нора'}},cache={};
-const portrait3=(id,mood='calm',crop='bust')=>{if(!CAST[id])id='mika';if(!MOOD[mood])mood='calm';const key=id+mood+crop;if(cache[key])return cache[key];
+const portrait3=(id,mood='calm',crop='bust',plain)=>{const Q=!plain&&globalThis.LIVE?.(id,mood,crop);if(Q)return Q;if(!CAST[id])id='mika';if(!MOOD[mood])mood='calm';const key=id+mood+crop;if(cache[key])return cache[key];
  const c=CAST[id],F=FACE[id],dy=(F.dy||9)+(mood=='surprised'?-2:0),t=`translate(0 ${dy}) rotate(${F.tilt*.7+MOOD[mood].tilt} 163 214)`;
  const art=G(t,c.back(mood))+c.body(mood)+G(t,head(id,mood,c.fringe)+c.extra(mood)+features(id,mood)+c.front(mood)+c.over(mood));
  const face=crop=='face',box=face?(id=='mika'?'69 48 190 190':'71 52 184 184'):'0 0 320 320';

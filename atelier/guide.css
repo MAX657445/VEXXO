@@ -1,0 +1,33 @@
+/* Единые подсказки: карточка «как играть», знак «?», зелёная метка, рука */
+.tw-h h2{min-width:0}.tw-q{flex:none;width:44px;height:44px;border-radius:50%;background:#6a4fc4;color:#fff;font:400 24px/1 "Yeseva One",Georgia,serif;box-shadow:0 3px 0 #3d2a86}
+.tw-q:active{transform:translateY(2px);box-shadow:0 1px 0 #3d2a86}
+/* Старые «?» внутри разделов: теперь они за кнопкой «Подробные правила» */
+#vt :is([data-wheel=help],[data-w2=help],[data-dig=help],.fi [data-fish=help]){display:none!important}
+.tw-do{font-style:normal;font-weight:800;font-size:13px;line-height:1.1;color:#0a3310;background:linear-gradient(#a8f573,#52cf3a);border-radius:12px;padding:6px 10px;box-shadow:0 2px 0 #2a8a24;white-space:nowrap}
+.tw-ti{position:relative}.tw-ti>.tw-do{position:absolute;left:6px;bottom:7px}
+.tw-t.dot::after{content:none}
+.tw-gt .tw-gi{bottom:auto;top:5px}
+.tw .tw-day button:not(.tw-ask){min-height:62px;padding:5px 10px 5px 5px;background:#fff;box-shadow:inset 0 0 0 2px #dccff5}.tw .tw-day .d0{background:#f2ffe9!important;box-shadow:inset 0 0 0 2px #8bd96f!important}
+.tw-dp{flex:none!important;width:68px;height:52px;border-radius:10px;overflow:hidden;background:#d5c8fb}.tw .tw-dp>*{width:100%;height:100%;object-fit:cover;display:block;max-width:none}
+.tw-day button b,.tw-hr b{display:block;font-size:16px;line-height:1.15}.tw-day button small,.tw-hr small{display:block;font-weight:600;font-size:14px;line-height:1.2;color:#54487a;margin-top:2px}
+.tw-day .tw-do{flex:none}
+.tw .tw-day .tw-ask{display:block;width:100%;min-height:44px;margin-top:6px;background:none;box-shadow:none;text-align:center;color:#5b35b5;text-decoration:underline;font-weight:800}
+.tw-hr{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:5px 12px 5px 5px;margin-top:7px;border-radius:14px;background:#fff;text-align:left;box-shadow:0 2px 0 #1a0d4c22}
+.tw-hr>span:last-child{flex:1;min-width:0}
+/* карточка */
+.gu{display:grid;gap:7px}.gu h2{text-align:center;margin:2px 0 0!important}.gu-t{height:clamp(84px,19vh,150px);border-radius:16px;overflow:hidden;background:#d5c8fb}.gu-t>*{width:100%;height:100%;object-fit:cover;display:block}
+#box .gu-w{margin:0 0 3px;text-align:center;font-weight:700;color:#54487a}
+#box .gu-r{margin:0;gap:9px;padding:7px 10px 7px 8px;font-size:16px;line-height:1.25}#box .gu-r>span:last-child{flex:1;min-width:0}
+#box .gu-r .gu-n{flex:none;width:26px;height:26px;border-radius:50%;background:#6a4fc4;color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center}
+.gu-r .ic{flex:none;width:46px;height:46px}.gu-r .ic>*{width:100%;height:100%}.gu-f{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}.gu-f svg,.gu-f img{width:100%;height:100%;object-fit:cover}.gu-d svg{height:auto;transform:scale(1.5);transform-origin:50% 8%}
+/* рука */
+#guh{position:fixed;inset:0;z-index:11;pointer-events:none}#guh i{position:absolute;border-radius:16px;border:4px solid #ffc926;box-shadow:0 0 0 3px #fff,0 0 22px 6px #ffc92699;animation:gur 1.1s ease-in-out infinite}#guh b{position:absolute;width:52px;height:58px;animation:guh .9s ease-in-out infinite}#guh svg{width:100%;height:100%;filter:drop-shadow(0 4px 4px #1a0d4c88)}
+@keyframes guh{50%{transform:translate(-3px,-11px) scale(1.06)}}@keyframes gur{50%{opacity:.45}}
+/* строка под столом */
+#info .gi{flex:none;width:44px;height:44px;display:block}#info .gi>*{width:100%;height:100%;display:block}#info .gi .p{border-radius:50%;overflow:hidden;background:#fff}#info .gi .p>*{width:100%;height:100%}
+#info:has(.gi) p{font-weight:800}#info:has(.gi) small{font-weight:600;color:#e3daff}
+/* гардероб: у тем есть имена */
+.cl-f>[data-cl^="t:"]::after{content:attr(data-n);font-size:11px;line-height:1;margin-top:-1px}.cl-f>[data-cl^="t:"]{align-content:center;gap:1px}.cl-f>[data-cl^="t:"] svg{width:19px;height:19px}.cl-f>[data-cl^="t:"][aria-pressed=true]::after{color:#fff}
+@media(max-width:350px){.gu-t{height:70px}#box .gu-r{font-size:15px;padding:5px 8px;gap:7px}.gu-r .ic{width:38px;height:38px}#info .gi{width:36px;height:36px}.tw-do{font-size:12px;padding:5px 8px}.tw-dp{width:54px}.tw-h{gap:8px}.tw-h h2{font-size:18px}}
+@media(max-height:520px) and (orientation:landscape){.gu-t{display:none}.gu{gap:4px}#box .gu-r{padding:3px 8px;font-size:15px}.gu-r .ic{width:34px;height:34px}.tw-q{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){#guh *{animation:none}}

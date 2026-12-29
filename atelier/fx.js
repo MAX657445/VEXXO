@@ -69,7 +69,7 @@ Object.assign(FX,(()=>{
  // ---------- показ: занавес ----------
  // Занавес раскрылся, образ вышел к зрителям, потом end(): окно со звёздами. Нажатие пропускает
  const curtain=end=>{const d=$('#dlg'),s=$('#stage'),w=s.querySelector('.who');if(off()||!w){end();return}
-  d.className='has cur';d.hidden=false;$('#app').inert=true;$('#tut').hidden=true;d.style.setProperty('--bh','26px');const c=el('cu','<i></i><i></i><b></b>');d.append(c);d.tabIndex=-1;d.focus({preventScroll:true});
+  d.className='has cur';d.hidden=false;$('#app').inert=true;$('#tut').hidden=true;d.style.setProperty('--bh','26px');const c=el('fx-cu','<i></i><i></i><b></b>');d.append(c);d.tabIndex=-1;d.focus({preventScroll:true});
   const[l,r]=c.children,o={duration:900,delay:260,easing:'cubic-bezier(.6,0,.25,1)',fill:'both'};go(l,[{transform:'none'},{transform:'translateX(-88%) skewX(2deg)'}],o);go(r,[{transform:'none'},{transform:'translateX(88%) skewX(-2deg)'}],o);
   const v=w.firstElementChild;go(v,[{transform:'translateY(-5%) scale(.72)',opacity:.2},{transform:'translate(-2.500%,-3%) scale(.83) rotate(-1.200deg)',opacity:1,offset:.3},{transform:'translate(2%,-1.500%) scale(.92) rotate(1deg)',offset:.62},{transform:'none',offset:.88},{transform:'scale(1.02)',offset:.94},{transform:'none'}],{duration:1150,delay:420,fill:'backwards',easing:'ease-in-out'});
   FX.flashes(s,6);let z=0;const fin=()=>{if(z)return;z=1;clearTimeout(t);removeEventListener('keydown',key,true);d.removeEventListener('click',fin,true);v.getAnimations?.().forEach(a=>a.cancel());d.classList.remove('cur');const a=w.getBoundingClientRect();end();const b=w.getBoundingClientRect();

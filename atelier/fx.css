@@ -126,10 +126,10 @@ body #toast{top:54px}#app:has(#vb[hidden])~#dlg[hidden]~#tut[hidden]+#toast{top:
 @media(max-height:520px) and (orientation:landscape){#stage::after{left:22%;bottom:-8%;width:70vw;height:110%}}
 /* занавес */
 .cur #box{visibility:hidden}#dlg.cur{cursor:pointer;outline:0}
-.cu{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
-.cu>i{position:absolute;top:-2%;bottom:-3%;width:52%;background:linear-gradient(#5b0d1b00 70%,#5b0d1b8c),repeating-linear-gradient(90deg,#8d1626 0,#c8283b 13px,#f0626a 20px,#cf3041 27px,#7d1020 40px)}
-.cu>i:nth-child(1){left:0;transform-origin:0 0;border-right:7px solid #ffc94d}.cu>i:nth-child(2){right:0;transform-origin:100% 0;border-left:7px solid #ffc94d}
-.cu>b{position:absolute;left:-2%;right:-2%;top:0;height:64px;background:radial-gradient(38px 26px at 50% 0,#0000 96%,#ffc94d 97% 100%,#0000 101%) 0 26px/76px 40px repeat-x,radial-gradient(38px 26px at 50% 0,#d93a4a 0,#a31c2e 96%,#0000 98%) 0 26px/76px 40px repeat-x,linear-gradient(#7d1020,#c8283b) 0 0/100% 28px no-repeat}
+.fx-cu{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.fx-cu>i{position:absolute;top:-2%;bottom:-3%;width:52%;background:linear-gradient(#5b0d1b00 70%,#5b0d1b8c),repeating-linear-gradient(90deg,#8d1626 0,#c8283b 13px,#f0626a 20px,#cf3041 27px,#7d1020 40px)}
+.fx-cu>i:nth-child(1){left:0;transform-origin:0 0;border-right:7px solid #ffc94d}.fx-cu>i:nth-child(2){right:0;transform-origin:100% 0;border-left:7px solid #ffc94d}
+.fx-cu>b{position:absolute;left:-2%;right:-2%;top:0;height:64px;background:radial-gradient(38px 26px at 50% 0,#0000 96%,#ffc94d 97% 100%,#0000 101%) 0 26px/76px 40px repeat-x,radial-gradient(38px 26px at 50% 0,#d93a4a 0,#a31c2e 96%,#0000 98%) 0 26px/76px 40px repeat-x,linear-gradient(#7d1020,#c8283b) 0 0/100% 28px no-repeat}
 
 /* ---------- 8. мастерская ---------- */
 #vr .pic{container-type:size}@media not ((max-height:520px) and (orientation:landscape)){#vr .pic{position:sticky;top:0;z-index:2;height:46%;min-height:204px;box-shadow:0 4px 12px #1a0d4c59}#vr .w{scroll-margin-top:max(46vh,204px)}}
